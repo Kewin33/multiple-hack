@@ -1,0 +1,133 @@
+{
+  "items": [
+    {
+      "id": "wf_3f2a9c1b7d40",
+      "title": "Kundenanfrage → CRM-Entwurf",
+      "status": "active",
+      "current_version": 2,
+      "revision": 3,
+      "created_at": "2026-12-12T18:39:55.100+00:00",
+      "current": {
+        "workflow_id": "wf_3f2a9c1b7d40",
+        "version": 2,
+        "schema_version": 1,
+        "intent": "Neue Kundenanfrage aus dem Anfrageeingang als CRM-Kontaktentwurf anlegen",
+        "intent_status": "inferred",
+        "parameters": [
+          {
+            "name": "name",
+            "description": "Absender der Anfrage",
+            "source": "screen"
+          },
+          {
+            "name": "company",
+            "description": "Firma der Anfrage",
+            "source": "screen"
+          },
+          {
+            "name": "concern",
+            "description": "Betreff der Anfrage",
+            "source": "screen"
+          }
+        ],
+        "steps": [
+          {
+            "op": "click",
+            "window": "CRM",
+            "target": {
+              "role": "text_field",
+              "name": "Name"
+            }
+          },
+          {
+            "op": "type_text",
+            "window": "CRM",
+            "target": {
+              "role": "text_field",
+              "name": "Name"
+            },
+            "text": "{name}"
+          },
+          {
+            "op": "type_text",
+            "window": "CRM",
+            "target": {
+              "role": "text_field",
+              "name": "Firma"
+            },
+            "text": "{company}"
+          },
+          {
+            "op": "type_text",
+            "window": "CRM",
+            "target": {
+              "role": "text_field",
+              "name": "Anliegen"
+            },
+            "text": "{concern}"
+          },
+          {
+            "op": "click",
+            "window": "CRM",
+            "target": {
+              "role": "button",
+              "name": "Entwurf speichern"
+            }
+          },
+          {
+            "op": "verify",
+            "window": "CRM",
+            "expect_text": "Entwurf gespeichert"
+          }
+        ],
+        "preconditions": [
+          "Anfrage im Anfrageeingang geöffnet"
+        ],
+        "expected_result": "Entwurf mit Name, Firma und Anliegen gespeichert",
+        "confidence": {
+          "repetition": {
+            "level": "high",
+            "reason": "Drei gleich aufgebaute Übertragungen mit wechselnden Werten"
+          },
+          "intent": {
+            "level": "medium",
+            "reason": "Absicht aus Feldzuordnung abgeleitet, nicht bestätigt"
+          },
+          "executability": {
+            "level": "high",
+            "reason": "Alle Ziele per Accessibility-Name eindeutig"
+          }
+        },
+        "ambiguities": [
+          "Anliegen: Betreff oder Zusammenfassung?"
+        ],
+        "rules": [],
+        "app_signature": [
+          "Anfrageeingang",
+          "CRM"
+        ],
+        "model": "gemini-3.8-flash",
+        "prompt_version": "obs-v1",
+        "executor_supported": 1,
+        "unsupported_reason": "",
+        "created_at": "2026-12-12T18:41:07.512+00:00",
+        "created_by": "model",
+        "evidence_episodes": [
+          "ep_a1",
+          "ep_a2",
+          "ep_a3"
+        ],
+        "human_episodes": 3
+      }
+    },
+    {
+      "id": "wf_8c7d6e5f4a30",
+      "title": "Support-Ticket nach Kategorie zuordnen",
+      "status": "candidate",
+      "current_version": 1,
+      "revision": 1,
+      "created_at": "2026-12-12T18:52:10.000+00:00",
+      "current": null
+    }
+  ]
+}

@@ -3,9 +3,13 @@
 **Stand: 12.12.2026. Status: Planung, keine Implementierungszusage.**
 Workflow Copilot ist ein Arbeitsname.
 
-**Zielumgebung: Linux-Desktop in Docker auf Basis des vorhandenen Cua-Starters.**
-Der Nutzer arbeitet über den interaktiven Viewer im Container. Beobachtet und
-bedient werden dessen Linux-Anwendungen, nicht der Desktop des Host-Rechners.
+**Zielumgebung: Linux-X11-Desktop in zwei Betriebsarten** ([Details](01-architektur.md#betriebsarten-docker-und-nativ)):
+
+- **Docker** (Windows-/macOS-Hosts, Demo): Cua-Linux-Container aus dem vorhandenen
+  Starter. Der Nutzer arbeitet über den interaktiven Viewer; der Host-Desktop wird
+  nicht aufgenommen oder gesteuert.
+- **Nativ** (Linux-Rechner mit X11-Sitzung): derselbe Recorder, Executor und
+  dasselbe Backend direkt auf dem eigenen Desktop, nur nach ausdrücklichem Start.
 
 > Du arbeitest wie gewohnt. Der Copilot erkennt wiederkehrende Abläufe,
 > versteht mit deiner Hilfe die Absicht und übernimmt den nächsten Durchlauf
@@ -64,6 +68,7 @@ technische Ausgestaltung. Änderungen hier datieren und in den Fachdateien nachf
 | 12.12.2026 | Bestätigt | Zwei sinnvolle Browser-Demos müssen funktionieren; sie begrenzen nicht den Produktscope |
 | 12.12.2026 | Bestätigt | Kosten sparsam halten; optionales OpenAI nur bei begründetem Bedarf |
 | 12.12.2026 | Bestätigt, korrigiert | Linux in Docker mit Cua als Desktop-Grundlage; die frühere Windows-Zielplattform war falsch |
+| 12.12.2026 | Bestätigt | Zusätzlich native Betriebsart auf Linux-X11 ohne Docker; Docker bleibt für Windows-Hosts und die Demo. Gleiche Komponenten, austauschbares Desktop-Backend |
 | 12.12.2026 | Vorschlag | Python-Orchestrierung auf dem Host, Recorder und Demo-Apps im Linux-Gast; SQLite und React-Webinterface |
 | 12.12.2026 | Offen | Konkrete Kosten-/Speicherlimits und Pufferdauer; vor Langzeitbetrieb messen und festlegen |
 | 12.12.2026 | Vorschlag | Lokalen Sequenzvergleich plus Gemini gegen Gemini allein prüfen; [Recherche und Messplan](06-recherche-workflow-erkennung.md) |
@@ -166,7 +171,7 @@ gespeicherte Zuordnung eines neuen Falls nach Freigabe.
 | AC-10 | Modell-/Netzwerk-/Toolfehler werden sichtbar; unbestätigte Ergebnisse gelten nicht als Erfolg |
 | AC-11 | Container-Neuanlage erhält Host-Gedächtnis und Demo-Daten, invalidiert aber alte Display-/Fensterbindungen |
 | AC-12 | Viewer-Eingaben und Agentenaktionen bleiben unterscheidbar; gleichzeitiger menschlicher Eingriff pausiert den Agenten |
-| AC-13 | Host-Eingaben außerhalb des Viewers werden weder aufgezeichnet noch durch den Agenten gesteuert |
+| AC-13 | Docker: Host-Eingaben außerhalb des Viewers werden weder aufgezeichnet noch durch den Agenten gesteuert. Nativ: Aufnahme nur nach ausdrücklichem Start, sichtbar und jederzeit pausierbar |
 | AC-14 | Während eines laufenden menschlichen Durchlaufs erscheint kein Hinweis; an der nächsten Aufgabengrenze genau einmal; nach „Später“/„Ablehnen“ kein erneuter Hinweis für dieselbe Version bzw. denselben Datensatz ([Melde-Regel](#wann-der-copilot-sich-meldet--und-wann-er-still-bleibt)) |
 
 Alle Abnahmen sind derzeit **offen**. Die Erkennung darf keine versteckten

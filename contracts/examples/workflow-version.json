@@ -1,0 +1,189 @@
+{
+  "workflow_id": "wf_3f2a9c1b7d40",
+  "version": 2,
+  "schema_version": 1,
+  "intent": "Neue Kundenanfrage aus dem Anfrageeingang als CRM-Kontaktentwurf anlegen",
+  "intent_status": "inferred",
+  "parameters": [
+    {
+      "name": "name",
+      "description": "Absender der Anfrage",
+      "source": "screen"
+    },
+    {
+      "name": "company",
+      "description": "Firma der Anfrage",
+      "source": "screen"
+    },
+    {
+      "name": "concern",
+      "description": "Betreff der Anfrage",
+      "source": "screen"
+    }
+  ],
+  "steps": [
+    {
+      "op": "click",
+      "window": "CRM",
+      "target": {
+        "role": "text_field",
+        "name": "Name"
+      }
+    },
+    {
+      "op": "type_text",
+      "window": "CRM",
+      "target": {
+        "role": "text_field",
+        "name": "Name"
+      },
+      "text": "{name}"
+    },
+    {
+      "op": "type_text",
+      "window": "CRM",
+      "target": {
+        "role": "text_field",
+        "name": "Firma"
+      },
+      "text": "{company}"
+    },
+    {
+      "op": "type_text",
+      "window": "CRM",
+      "target": {
+        "role": "text_field",
+        "name": "Anliegen"
+      },
+      "text": "{concern}"
+    },
+    {
+      "op": "click",
+      "window": "CRM",
+      "target": {
+        "role": "button",
+        "name": "Entwurf speichern"
+      }
+    },
+    {
+      "op": "verify",
+      "window": "CRM",
+      "expect_text": "Entwurf gespeichert"
+    }
+  ],
+  "preconditions": [
+    "Anfrage im Anfrageeingang geöffnet"
+  ],
+  "expected_result": "Entwurf mit Name, Firma und Anliegen gespeichert",
+  "confidence": {
+    "repetition": {
+      "level": "high",
+      "reason": "Drei gleich aufgebaute Übertragungen mit wechselnden Werten"
+    },
+    "intent": {
+      "level": "medium",
+      "reason": "Absicht aus Feldzuordnung abgeleitet, nicht bestätigt"
+    },
+    "executability": {
+      "level": "high",
+      "reason": "Alle Ziele per Accessibility-Name eindeutig"
+    }
+  },
+  "ambiguities": [
+    "Anliegen: Betreff oder Zusammenfassung?"
+  ],
+  "rules": [],
+  "app_signature": [
+    "Anfrageeingang",
+    "CRM"
+  ],
+  "model": "gemini-3.8-flash",
+  "prompt_version": "obs-v1",
+  "executor_supported": 1,
+  "unsupported_reason": "",
+  "created_at": "2026-12-12T18:41:07.512+00:00",
+  "created_by": "model",
+  "evidence_episodes": [
+    "ep_a1",
+    "ep_a2",
+    "ep_a3"
+  ],
+  "human_episodes": 3,
+  "episodes": [
+    {
+      "id": "ep_a1",
+      "session_id": "ses_9b1e0c2d4f11",
+      "start_seq": 3,
+      "end_seq": 11,
+      "boundary_reason": "Entwurf gespeichert, nächste Anfrage geöffnet",
+      "complete": 1,
+      "origin": "human",
+      "steps": [
+        "Anfrage öffnen",
+        "Name übertragen",
+        "Firma übertragen",
+        "Anliegen übertragen",
+        "Entwurf speichern"
+      ],
+      "result": "",
+      "workflow_id": "wf_3f2a9c1b7d40",
+      "parameters": {
+        "name": "Mara Lindqvist",
+        "company": "Nordlicht Werkstoffe GmbH",
+        "concern": "Angebot für Lagerregale",
+        "_record_key": "A-101"
+      },
+      "created_at": "2026-12-12T18:31:00.000+00:00"
+    },
+    {
+      "id": "ep_a2",
+      "session_id": "ses_9b1e0c2d4f11",
+      "start_seq": 12,
+      "end_seq": 20,
+      "boundary_reason": "Entwurf gespeichert, nächste Anfrage geöffnet",
+      "complete": 1,
+      "origin": "human",
+      "steps": [
+        "Anfrage öffnen",
+        "Name übertragen",
+        "Firma übertragen",
+        "Anliegen übertragen",
+        "Entwurf speichern"
+      ],
+      "result": "",
+      "workflow_id": "wf_3f2a9c1b7d40",
+      "parameters": {
+        "name": "Tobias Kranz",
+        "company": "Kranz & Söhne Bau",
+        "concern": "Rückruf wegen Wartungsvertrag",
+        "_record_key": "A-102"
+      },
+      "created_at": "2026-12-12T18:32:00.000+00:00"
+    },
+    {
+      "id": "ep_a3",
+      "session_id": "ses_9b1e0c2d4f11",
+      "start_seq": 21,
+      "end_seq": 29,
+      "boundary_reason": "Entwurf gespeichert, nächste Anfrage geöffnet",
+      "complete": 1,
+      "origin": "human",
+      "steps": [
+        "Anfrage öffnen",
+        "Name übertragen",
+        "Firma übertragen",
+        "Anliegen übertragen",
+        "Entwurf speichern"
+      ],
+      "result": "",
+      "workflow_id": "wf_3f2a9c1b7d40",
+      "parameters": {
+        "name": "Selin Aydın",
+        "company": "Brightway Logistics",
+        "concern": "Frage zur Schulung",
+        "_record_key": "A-103"
+      },
+      "created_at": "2026-12-12T18:33:00.000+00:00"
+    }
+  ]
+}

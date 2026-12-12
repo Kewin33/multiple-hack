@@ -1,0 +1,29 @@
+{
+  "_note": "Synthetische Demo-Daten. Keine echten Personen oder Firmen. Erwartete Testergebnisse liegen nur in tests/fixtures.",
+  "intake_messages": [
+    {"id": "A-101", "sender": "Mara Lindqvist", "company": "Nordlicht Werkstoffe GmbH", "subject": "Angebot für Lagerregale",
+     "body": "Guten Tag, wir planen eine Erweiterung unseres Lagers und bitten um ein Angebot für 40 Schwerlastregale. Liefertermin wäre idealerweise im März."},
+    {"id": "A-102", "sender": "Tobias Kranz", "company": "Kranz & Söhne Bau", "subject": "Rückruf wegen Wartungsvertrag",
+     "body": "Hallo, bitte rufen Sie mich wegen der Verlängerung unseres Wartungsvertrags zurück. Am besten vormittags."},
+    {"id": "A-103", "sender": "Selin Aydın", "company": "Brightway Logistics", "subject": "Frage zur Schulung",
+     "body": "Wir möchten fünf neue Mitarbeitende für die Bedienung der Fördertechnik schulen lassen. Gibt es noch Termine im Februar?"},
+    {"id": "A-104", "sender": "Jonas Weber", "company": "Weber Feinmechanik", "subject": "Ersatzteil defekt",
+     "body": "Das gelieferte Ersatzteil für die Stanze passt nicht. Bitte um Klärung, wie wir den Austausch abwickeln."},
+    {"id": "A-105", "sender": "Ilka Brandt", "company": "Hafenkontor Süd", "subject": "Demo-Termin vereinbaren",
+     "body": "Wir interessieren uns für Ihre Lagersoftware und würden gern einen Demo-Termin in den nächsten zwei Wochen vereinbaren."},
+    {"id": "A-106", "sender": "Piet de Groot", "company": "", "subject": "Allgemeine Anfrage",
+     "body": "Hallo, ich habe Ihre Seite gefunden und würde gern mehr über Ihre Preise erfahren. Viele Grüße"},
+    {"id": "A-107", "sender": "Hannah Okafor", "company": "Okafor Medical Supplies", "subject": "Rahmenvertrag 2027",
+     "body": "Für 2027 möchten wir einen Rahmenvertrag über Verpackungsmaterial abschließen. Bitte senden Sie uns Konditionen."}
+  ],
+  "support_tickets": [
+    {"id": "T-201", "subject": "Rechnung doppelt erhalten", "body": "Wir haben die Rechnung RE-5531 zweimal bekommen und auch zweimal abgebucht. Bitte eine Gutschrift.", "category": ""},
+    {"id": "T-202", "subject": "App startet nicht", "body": "Seit dem Update startet die Desktop-App nicht mehr, es erscheint nur ein weißes Fenster.", "category": ""},
+    {"id": "T-203", "subject": "Tarifwechsel gewünscht", "body": "Wir möchten ab nächstem Monat vom Basis- in den Pro-Tarif wechseln. Was müssen wir tun?", "category": ""},
+    {"id": "T-204", "subject": "Mahnung trotz Zahlung", "body": "Wir haben eine Mahnung bekommen, obwohl die Zahlung am 3. überwiesen wurde.", "category": ""},
+    {"id": "T-205", "subject": "Login nach Rechnungsänderung gesperrt", "body": "Nachdem wir die Rechnungsadresse geändert haben, können wir uns nicht mehr einloggen. Die neue Rechnung ist auch falsch adressiert.", "category": ""},
+    {"id": "T-206", "subject": "Kündigung zum Jahresende", "body": "Hiermit kündigen wir den Vertrag fristgerecht zum 31.12.", "category": ""},
+    {"id": "T-207", "subject": "Export bricht ab", "body": "Der CSV-Export bricht bei mehr als 1000 Zeilen mit einer Fehlermeldung ab.", "category": ""},
+    {"id": "T-208", "subject": "Passwort-Reset und falsche Rechnung", "body": "Der Link zum Zurücksetzen des Passworts funktioniert nicht und auf der letzten Rechnung stehen zu viele Lizenzen.", "category": ""}
+  ]
+}

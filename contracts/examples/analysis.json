@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "id": "an_6f7a8b9c0d1e",
+      "session_id": "ses_9b1e0c2d4f11",
+      "started_at": "2026-12-12T18:44:00.100+00:00",
+      "duration_s": 8.4,
+      "status": "ok",
+      "model": "gemini-3.8-flash",
+      "input_tokens": 6120,
+      "output_tokens": 410,
+      "images": 2,
+      "actions": 3,
+      "error": null,
+      "summary": {
+        "text": "",
+        "results": [
+          {
+            "tool": "suggest_execution",
+            "decision_id": "sx-A104",
+            "status": "accepted",
+            "proposal_id": "pr_1a2b3c4d5e6f"
+          }
+        ]
+      },
+      "trace_id": null
+    }
+  ]
+}

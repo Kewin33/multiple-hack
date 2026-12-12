@@ -6,3 +6,5 @@ __pycache__/
 .DS_Store
 out/
 private/
+node_modules/
+web/dist/

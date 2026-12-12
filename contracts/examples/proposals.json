@@ -1,0 +1,173 @@
+{
+  "items": [
+    {
+      "workflow_id": "wf_3f2a9c1b7d40",
+      "version": 2,
+      "session_id": "ses_9b1e0c2d4f11",
+      "desktop_id": "dt_51c0a2b3e4f5",
+      "epoch": "7d2e9a41c0b3",
+      "context_fingerprint": "9c1f0e7a22b4d81e5a6f3c90",
+      "expires_at": 1797101234.5,
+      "status": "pending",
+      "dismiss_reason": null,
+      "revision": 1,
+      "evidence": [
+        "fr_0a1b2c3d4e5f",
+        "ac_77aa88bb99cc"
+      ],
+      "created_at": "2026-12-12T18:44:02.871+00:00",
+      "id": "pr_1a2b3c4d5e6f",
+      "parameters": {
+        "name": "Jonas Weber",
+        "company": "Weber Feinmechanik",
+        "concern": "Ersatzteil defekt"
+      },
+      "target_context": {
+        "source_title": "Anfrageeingang – A-104",
+        "record_key": "A-104"
+      },
+      "plan": [
+        {
+          "op": "click",
+          "window": "CRM",
+          "target": {
+            "role": "text_field",
+            "name": "Name"
+          }
+        },
+        {
+          "op": "type_text",
+          "window": "CRM",
+          "target": {
+            "role": "text_field",
+            "name": "Name"
+          },
+          "text": "Jonas Weber"
+        },
+        {
+          "op": "type_text",
+          "window": "CRM",
+          "target": {
+            "role": "text_field",
+            "name": "Firma"
+          },
+          "text": "Weber Feinmechanik"
+        },
+        {
+          "op": "type_text",
+          "window": "CRM",
+          "target": {
+            "role": "text_field",
+            "name": "Anliegen"
+          },
+          "text": "Ersatzteil defekt"
+        },
+        {
+          "op": "click",
+          "window": "CRM",
+          "target": {
+            "role": "button",
+            "name": "Entwurf speichern"
+          }
+        },
+        {
+          "op": "verify",
+          "window": "CRM",
+          "expect_text": "Entwurf gespeichert"
+        }
+      ],
+      "preview_hash": "5be0c1a9f7d2e3b4a6c8d0e1",
+      "notification": "notified",
+      "held_reason": null,
+      "record_key": "A-104",
+      "rationale": "Neue Anfrage A-104 geöffnet; passt zum aktiven Workflow (3 menschliche Episoden).",
+      "missing": []
+    },
+    {
+      "workflow_id": "wf_3f2a9c1b7d40",
+      "version": 2,
+      "session_id": "ses_9b1e0c2d4f11",
+      "desktop_id": "dt_51c0a2b3e4f5",
+      "epoch": "7d2e9a41c0b3",
+      "context_fingerprint": "9c1f0e7a22b4d81e5a6f3c90",
+      "expires_at": 1797101234.5,
+      "status": "pending",
+      "dismiss_reason": null,
+      "revision": 1,
+      "evidence": [
+        "fr_0a1b2c3d4e5f",
+        "ac_77aa88bb99cc"
+      ],
+      "created_at": "2026-12-12T18:44:02.871+00:00",
+      "id": "pr_9f8e7d6c5b4a",
+      "parameters": {
+        "name": "Piet de Groot",
+        "company": "",
+        "concern": "Allgemeine Anfrage"
+      },
+      "target_context": {
+        "source_title": "Anfrageeingang – A-106",
+        "record_key": "A-106"
+      },
+      "plan": [
+        {
+          "op": "click",
+          "window": "CRM",
+          "target": {
+            "role": "text_field",
+            "name": "Name"
+          }
+        },
+        {
+          "op": "type_text",
+          "window": "CRM",
+          "target": {
+            "role": "text_field",
+            "name": "Name"
+          },
+          "text": "Piet de Groot"
+        },
+        {
+          "op": "type_text",
+          "window": "CRM",
+          "target": {
+            "role": "text_field",
+            "name": "Firma"
+          },
+          "text": "",
+          "skip": "Wert fehlt – Feld bleibt leer"
+        },
+        {
+          "op": "type_text",
+          "window": "CRM",
+          "target": {
+            "role": "text_field",
+            "name": "Anliegen"
+          },
+          "text": "Allgemeine Anfrage"
+        },
+        {
+          "op": "click",
+          "window": "CRM",
+          "target": {
+            "role": "button",
+            "name": "Entwurf speichern"
+          }
+        },
+        {
+          "op": "verify",
+          "window": "CRM",
+          "expect_text": "Entwurf gespeichert"
+        }
+      ],
+      "preview_hash": "0aa1bb2cc3dd4ee5ff607182",
+      "notification": "held",
+      "held_reason": "mid_episode",
+      "record_key": "A-106",
+      "rationale": "Anfrage A-106 ohne Firmenangabe: explizit unvollständige Vorschau.",
+      "missing": [
+        "company"
+      ]
+    }
+  ]
+}

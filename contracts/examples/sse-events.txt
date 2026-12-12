@@ -1,0 +1,33 @@
+# Beispiel-Mitschnitt von GET /api/v1/events (text/event-stream)
+
+id: 1201
+event: action.recorded
+data: {"t": "2026-12-12T18:44:01.400+00:00", "session_id": "ses_9b1e0c2d4f11", "resource_id": "ac_02", "revision": 0, "payload": {"kind": "click", "origin": "human", "title": "Anfrageeingang – A-104", "text": null, "x": 120, "y": 360}}
+
+event: frame.captured
+data: {"t": "2026-12-12T18:44:02.200+00:00", "payload": {"frame_id": "fr_0a1b2c3d4e5f", "changed": true, "sent": 41, "deduped": 17}}
+
+id: 1202
+event: proposal.created
+data: {"t": "2026-12-12T18:44:02.871+00:00", "session_id": "", "resource_id": "pr_1a2b3c4d5e6f", "revision": 0, "payload": {"record_key": "A-104", "workflow_id": "wf_3f2a9c1b7d40"}}
+
+id: 1203
+event: proposal.held
+data: {"t": "2026-12-12T18:44:03.300+00:00", "session_id": "", "resource_id": "pr_1a2b3c4d5e6f", "revision": 0, "payload": {"reason": "user_active", "record_key": "A-104"}}
+
+id: 1204
+event: proposal.notified
+data: {"t": "2026-12-12T18:44:07.000+00:00", "session_id": "", "resource_id": "pr_1a2b3c4d5e6f", "revision": 0, "payload": {"record_key": "A-104"}}
+
+id: 1205
+event: run.updated
+data: {"t": "2026-12-12T18:44:30.010+00:00", "session_id": "", "resource_id": "run_0f1e2d3c4b5a", "revision": 0, "payload": {"status": "running"}}
+
+id: 1206
+event: step.updated
+data: {"t": "2026-12-12T18:44:31.500+00:00", "session_id": "", "resource_id": "run_0f1e2d3c4b5a", "revision": 0, "payload": {"idx": 1, "op": "type_text", "status": "verified", "result": {"element": "Name", "value_seen": "Jonas Weber"}}}
+
+id: 1207
+event: run.updated
+data: {"t": "2026-12-12T18:44:41.220+00:00", "session_id": "", "resource_id": "run_0f1e2d3c4b5a", "revision": 0, "payload": {"status": "succeeded", "error": null, "verification": {"ok": true}}}
+

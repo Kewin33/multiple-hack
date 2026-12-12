@@ -5,8 +5,9 @@ Verträge und Speicher: [API](03-api-schnittstellen.md), [Datenbank](04-datenban
 
 ## Laufzeit und Komponenten
 
-**Verbindliche Desktop-Plattform: Linux in Docker, auf Basis von Cua.**
-Vorgeschlagene Prozessaufteilung folgt dem vorhandenen Starter:
+**Desktop-Plattform: Linux-X11, wahlweise in Docker (Cua) oder nativ.**
+Die folgende Prozessaufteilung beschreibt die Docker-Betriebsart; die native
+Variante steht unter [Betriebsarten](#betriebsarten-docker-und-nativ).
 
 | Ort | Verantwortung |
 |---|---|
@@ -55,7 +56,29 @@ Belege, Rückfragen und Vorschläge. Desktop-Tools sind dort nicht registriert.
 Falls der Executor Gemini zur Auflösung semantischer Schritte benötigt, nutzt er
 einen gesonderten, auf den freigegebenen Plan begrenzten Ausführungskontext.
 
-### Container, Verbindungen und Lebenszyklus
+### Betriebsarten: Docker und nativ
+
+Recorder, Provenienz, Analyse, Gedächtnis, Freigabe und Dashboard sind in beiden
+Betriebsarten gleich. Austauschbar ist nur das **Desktop-Backend** hinter
+`copilot/desktop/` (Konfiguration `COPILOT_DESKTOP=docker|native`).
+
+| Aspekt | Docker (Windows/macOS-Host, Demo) | Nativ (Linux-X11) |
+|---|---|---|
+| Desktop | Cua-Linux-Container, Wegwerf-Zustand | eigene X11-Sitzung des Nutzers |
+| Bedienung durch Mensch | interaktiver Cua-Viewer im Host-Browser | direkt mit Tastatur/Maus |
+| Recorder | `xi2_recorder.py` im Gast über `docker exec` | `xi2_recorder.py` als lokaler Prozess, `DISPLAY` der Sitzung |
+| Executor-Eingaben | `cua do` im Gast über `dispatch.py` | `xdotool` (oder host-seitiges `cua-spacesd`) über denselben Dispatch-Pfad |
+| Herkunft Mensch/Agent | Viewer und Agent beide XTEST: Dispatch-Marker entscheiden | physische Geräte = Mensch, XTEST = Agent; Marker ordnen das Token zu |
+| Desktop-Epoche | neuer Container | neue X11-Sitzung, Neuanmeldung oder Auflösungswechsel |
+| Datenschutz | nur Gast-Desktop, synthetische Daten | echter Desktop: Aufnahme nur nach ausdrücklichem Start, sichtbarer Status, Pause, App-Ausschlussliste |
+| Demo-Apps | im Gast-Chromium | im lokalen Browser |
+
+**Grenzen nativ:** Nur X11-Sitzungen. Unter Wayland liefert XInput2 keine globalen
+Eingaben; dafür wären evdev/libinput (Rechte auf `/dev/input`) und das
+RemoteDesktop-Portal nötig. Das ist nicht geplant. Synthetische Daten bleiben
+für Entwicklung und Demo Pflicht; im nativen Modus liegt das beim Nutzer.
+
+### Container, Verbindungen und Lebenszyklus (Docker)
 
 - Basisimage und Digest aus `starter/openai_first_run.py` übernehmen. Keine
   stillschweigende Umstellung auf ein neues Cua-Image oder einen anderen Display-Stack.

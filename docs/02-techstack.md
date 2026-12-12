@@ -1,12 +1,14 @@
 # Techstack und Betrieb
 
-**Desktop-Plattform: Linux in Docker, nicht der Host-Desktop.**
+**Desktop-Plattform: Linux-X11 in Docker (Windows-/macOS-Hosts, Demo) oder nativ.**
+Betriebsarten: [Architektur](01-architektur.md#betriebsarten-docker-und-nativ).
 Der vorhandene [Cua-Starter](../starter/openai_first_run.py) ist die Grundlage.
 Weitere Komponenten sind Zielplanung; siehe [Architektur](01-architektur.md).
 
 | Ebene | Auswahl | Status / Zweck |
 |---|---|---|
-| Desktop-Laufzeit | Docker mit gepinntem `ghcr.io/trycua/linux` | Verbindliche Zielplattform; Linux-GUI im Container |
+| Desktop-Laufzeit | Docker mit gepinntem `ghcr.io/trycua/linux` **oder** native Linux-X11-Sitzung | Docker für Windows-/macOS-Hosts und Demo; nativ ohne Container |
+| Native Voraussetzungen | X11-Sitzung (kein Wayland), Python 3, libX11/libXi, `xdotool` | nur für die native Betriebsart |
 | Host-Voraussetzungen | Docker Engine/Desktop, Python, Cua Spaces | Vorhandenen Starterpfad verwenden; Host-OS ist nicht die Aufnahmeplattform |
 | Desktop/Viewer | Cua im Gast, interaktiver Cua-Viewer am Host | Mensch und Agent arbeiten auf demselben Linux-Desktop |
 | Backend | Python, asynchrone I/O auf dem Host | CLI, Modellverbindungen, API, Freigaben, Speicher |

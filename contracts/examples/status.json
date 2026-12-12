@@ -1,0 +1,51 @@
+{
+  "session_id": "ses_9b1e0c2d4f11",
+  "desktop": {
+    "desktop_id": "dt_51c0a2b3e4f5",
+    "epoch": "7d2e9a41c0b3",
+    "container": "c3b9853fb4d6",
+    "resolution": "1200x750",
+    "image": "sha256:a54f40c5d515"
+  },
+  "viewer": {
+    "open": true,
+    "url": "http://127.0.0.1:36631/viewer/#ticket=REDACTED"
+  },
+  "recorder": {
+    "alive": true,
+    "paused": false,
+    "frames_sent": 41,
+    "frames_deduped": 17,
+    "gaps": 0,
+    "last_human_input_s_ago": 4.2
+  },
+  "model": {
+    "model": "gemini-3.8-flash",
+    "configured": true,
+    "calls": 9,
+    "errors": 1,
+    "input_tokens": 48213,
+    "output_tokens": 3120,
+    "last_error": null
+  },
+  "observer": {
+    "state": "wartet auf Aktionen",
+    "busy": false,
+    "last_seq": 38,
+    "paused": false
+  },
+  "executor": {
+    "current_run": null
+  },
+  "telemetry": {
+    "enabled": false,
+    "exported": 0,
+    "error": "nicht konfiguriert (LANGFUSE_PUBLIC_KEY/SECRET_KEY fehlen)"
+  },
+  "storage": {
+    "retained_bytes": 1048576,
+    "pending_bytes": 5242880
+  },
+  "paused": false,
+  "min_human_episodes": 2
+}

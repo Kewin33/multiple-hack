@@ -35,8 +35,11 @@ def find_cua_cli() -> str:
 
 
 class DesktopSession:
-    def __init__(self, interactive: bool = True, on_event=None):
+    def __init__(self, interactive: bool = True, on_event=None, demo_dir: Path | None = None,
+                 harness_token: str | None = None):
         self.interactive = interactive
+        self.demo_dir = demo_dir
+        self.harness_token = harness_token or secrets.token_hex(16)
         self.on_event = on_event or (lambda e: None)
         self.token = secrets.token_hex(24)
         self.box: str | None = None
@@ -64,6 +67,8 @@ class DesktopSession:
             # the presence probe moves the idle pointer itself: no input we did not cause
             "-e", "CUA_SPACESD_CURSOR_PROBE=false",
             "-e", "CUA_ENV_TOKEN=" + self.token,
+            # only the demo data dir is mounted; never memory, .env or provider keys
+            *(["-v", f"{self.demo_dir.resolve()}:/data"] if self.demo_dir else []),
             IMAGE,
         ).decode().strip()
         for _ in range(60):
@@ -78,6 +83,8 @@ class DesktopSession:
         for name in ("xi2_recorder.py", "provenance.py", "dispatch.py"):
             self._docker("cp", str(ROOT / "guest/recorder" / name), f"{self.box}:/opt/copilot/{name}")
         self._start_recorder()
+        if self.demo_dir:
+            self._start_demo_server()
         if url_file is not None:
             url_file.write_text(json.dumps({"box": self.box[:12], "epoch": self.epoch}))
         return self
@@ -101,11 +108,71 @@ class DesktopSession:
         self._reader = threading.Thread(target=pump, daemon=True)
         self._reader.start()
 
-    def open_chromium(self, url: str, kiosk: bool = False):
+    def _start_demo_server(self):
+        self.guest("sh", "-c", "mkdir -p /opt/copilot/demo_server /opt/copilot/demo_data")
+        self._docker("cp", str(ROOT / "guest/demo_server/server.py"), f"{self.box}:/opt/copilot/demo_server/server.py")
+        self._docker("cp", str(ROOT / "demo_data/seed.json"), f"{self.box}:/opt/copilot/demo_data/seed.json")
+        self._docker("exec", "-d", "-e", "DEMO_HARNESS_TOKEN=" + self.harness_token, self.box,
+                     "python3", "/opt/copilot/demo_server/server.py")
+        for _ in range(30):
+            if "ok" in self.guest("sh", "-c", "python3 -c \"import urllib.request as u;u.urlopen('http://127.0.0.1:8080/crm');print('ok')\" 2>/dev/null || true"):
+                return
+            time.sleep(0.5)
+        raise RuntimeError("demo server not ready")
+
+    def harness(self, path: str, method: str = "GET") -> dict:
+        """Test-harness access to demo state (never used by analysis or executor)."""
+        code = ("import urllib.request as u,sys;r=u.Request('http://127.0.0.1:8080'+sys.argv[1],method=sys.argv[2],"
+                "headers={'X-Harness-Token':sys.argv[3]},data=b'' if sys.argv[2]=='POST' else None);"
+                "print(u.urlopen(r).read().decode())")
+        return json.loads(self.guest("python3", "-c", code, path, method, self.harness_token))
+
+    def open_chromium(self, url: str, kiosk: bool = False, app: bool = False):
+        target = ["--app=" + url] if app else [url]
         self._docker("exec", "-du", "cua", "-e", "HOME=/home/cua", self.box, "chromium",
-                     *(["--kiosk"] if kiosk else []), "--no-first-run",
+                     *(["--kiosk"] if kiosk else []), "--no-first-run", "--force-renderer-accessibility",
                      "--disable-session-crashed-bubble", "--force-device-scale-factor=1",
-                     "--user-data-dir=/tmp/copilot-profile", url)
+                     "--disable-features=Translate", "--password-store=basic",
+                     "--user-data-dir=/tmp/copilot-profile", *target)
+
+    def place_window(self, title_part: str, x: int, y: int, w: int, h: int, tries: int = 40):
+        for _ in range(tries):
+            wid = self.guest("sh", "-c", f"DISPLAY=:1 xdotool search --name '{title_part}' 2>/dev/null | tail -1").strip()
+            if wid:
+                self.guest("sh", "-c", f"DISPLAY=:1 xdotool windowsize {wid} {w} {h} windowmove {wid} {x} {y}")
+                return wid
+            time.sleep(0.5)
+        raise RuntimeError(f"window not found: {title_part}")
+
+    def raise_window(self, title_part: str) -> bool:
+        out = self.guest("sh", "-c", f"DISPLAY=:1 xdotool search --name '{title_part}' 2>/dev/null | tail -1").strip()
+        if out:
+            self.guest("sh", "-c", f"DISPLAY=:1 xdotool windowactivate {out} 2>/dev/null || true")
+        return bool(out)
+
+    # -- observation helpers (read-only)
+    def screenshot(self) -> bytes:
+        out = self.guest("cua", "do", "--no-record", "screenshot", timeout=60)
+        path = next((w for w in out.replace("\n", " ").split() if w.endswith(".png")), None)
+        if not path:
+            raise RuntimeError("screenshot path missing: " + out[:200])
+        data = self._docker("exec", self.box, "cat", path, timeout=60)
+        self._docker("exec", self.box, "rm", "-f", path)
+        return data
+
+    def a11y_tree(self, window: str | None = None) -> dict:
+        args = ["a11y", "tree", "--json"] + (["--window", window] if window else [])
+        try:
+            return json.loads(self.guest("cua", "do", "--no-record", *args, timeout=30))
+        except (subprocess.CalledProcessError, ValueError):
+            return {}
+
+    def windows(self) -> list[dict]:
+        try:
+            data = json.loads(self.guest("cua", "do", "--no-record", "window", "ls", "--json", timeout=30))
+        except (subprocess.CalledProcessError, ValueError):
+            return []
+        return data if isinstance(data, list) else data.get("windows", [])
 
     def copy_in(self, src: Path, dest: str):
         self._docker("cp", str(src), f"{self.box}:{dest}")

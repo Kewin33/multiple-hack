@@ -96,7 +96,12 @@ class Dispatch:
             if key in MODIFIERS:
                 return True
             if t == "key_press":
-                return self.key_pos < len(self.expected_keys) and self.expected_keys[self.key_pos] == key
+                if self.key_pos >= len(self.expected_keys):
+                    return False
+                want = self.expected_keys[self.key_pos]
+                # non-ASCII characters are typed through a temporarily remapped keycode:
+                # accept any non-modifier key for that one position
+                return want is None or want == key
             return self.held.get(key, 0) > 0
         if self.op in ("key", "hotkey"):
             return key in self.chord or key in MODIFIERS

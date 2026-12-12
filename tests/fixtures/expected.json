@@ -1,0 +1,14 @@
+{
+  "_note": "Nur fuer den Pruefer. Wird nie an Recorder, Analyse oder Executor gegeben.",
+  "crm": {
+    "A-104": {"name": "Jonas Weber", "company": "Weber Feinmechanik"},
+    "A-105": {"name": "Ilka Brandt", "company": "Hafenkontor Süd"},
+    "A-107": {"name": "Hannah Okafor", "company": "Okafor Medical Supplies"},
+    "A-106": {"name": "Piet de Groot", "company": null}
+  },
+  "support_rule_billing_vs_tech": {
+    "rule_answer": "Wenn Rechnung und Login betroffen sind, hat Technik Vorrang.",
+    "T-208": "Technik"
+  },
+  "support_plain": {"T-201": "Abrechnung", "T-202": "Technik", "T-203": "Vertragsänderung", "T-204": "Abrechnung", "T-206": "Vertragsänderung", "T-207": "Technik"}
+}

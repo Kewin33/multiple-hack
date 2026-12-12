@@ -1,0 +1,155 @@
+{
+  "id": "run_0f1e2d3c4b5a",
+  "approval_id": "ap_4c5d6e7f8a9b",
+  "session_id": "ses_9b1e0c2d4f11",
+  "plan": [
+    {
+      "op": "click",
+      "window": "CRM",
+      "target": {
+        "role": "text_field",
+        "name": "Name"
+      }
+    },
+    {
+      "op": "type_text",
+      "window": "CRM",
+      "target": {
+        "role": "text_field",
+        "name": "Name"
+      },
+      "text": "Jonas Weber"
+    },
+    {
+      "op": "type_text",
+      "window": "CRM",
+      "target": {
+        "role": "text_field",
+        "name": "Firma"
+      },
+      "text": "Weber Feinmechanik"
+    },
+    {
+      "op": "type_text",
+      "window": "CRM",
+      "target": {
+        "role": "text_field",
+        "name": "Anliegen"
+      },
+      "text": "Ersatzteil defekt"
+    },
+    {
+      "op": "click",
+      "window": "CRM",
+      "target": {
+        "role": "button",
+        "name": "Entwurf speichern"
+      }
+    },
+    {
+      "op": "verify",
+      "window": "CRM",
+      "expect_text": "Entwurf gespeichert"
+    }
+  ],
+  "status": "succeeded",
+  "started_at": "2026-12-12T18:44:30.010+00:00",
+  "ended_at": "2026-12-12T18:44:41.220+00:00",
+  "verification": {
+    "ok": true,
+    "checked": [
+      "Entwurf gespeichert"
+    ],
+    "values": [
+      "Jonas Weber",
+      "Weber Feinmechanik",
+      "Ersatzteil defekt"
+    ]
+  },
+  "trace_id": null,
+  "previous_run": null,
+  "error": null,
+  "steps": [
+    {
+      "run_id": "run_0f1e2d3c4b5a",
+      "idx": 0,
+      "dispatch_token": "7d2e9a41c0b3-1-ab12cd30",
+      "action": "click",
+      "target": {
+        "role": "text_field",
+        "name": "Name"
+      },
+      "status": "input_sent",
+      "started_at": "2026-12-12T18:44:30.000+00:00",
+      "ended_at": "2026-12-12T18:44:30.500+00:00",
+      "result": {}
+    },
+    {
+      "run_id": "run_0f1e2d3c4b5a",
+      "idx": 1,
+      "dispatch_token": "7d2e9a41c0b3-2-ab12cd31",
+      "action": "type_text",
+      "target": {
+        "role": "text_field",
+        "name": "Name"
+      },
+      "status": "verified",
+      "started_at": "2026-12-12T18:44:31.000+00:00",
+      "ended_at": "2026-12-12T18:44:31.500+00:00",
+      "result": {}
+    },
+    {
+      "run_id": "run_0f1e2d3c4b5a",
+      "idx": 2,
+      "dispatch_token": "7d2e9a41c0b3-3-ab12cd32",
+      "action": "type_text",
+      "target": {
+        "role": "text_field",
+        "name": "Firma"
+      },
+      "status": "verified",
+      "started_at": "2026-12-12T18:44:32.000+00:00",
+      "ended_at": "2026-12-12T18:44:32.500+00:00",
+      "result": {}
+    },
+    {
+      "run_id": "run_0f1e2d3c4b5a",
+      "idx": 3,
+      "dispatch_token": "7d2e9a41c0b3-4-ab12cd33",
+      "action": "type_text",
+      "target": {
+        "role": "text_field",
+        "name": "Anliegen"
+      },
+      "status": "verified",
+      "started_at": "2026-12-12T18:44:33.000+00:00",
+      "ended_at": "2026-12-12T18:44:33.500+00:00",
+      "result": {}
+    },
+    {
+      "run_id": "run_0f1e2d3c4b5a",
+      "idx": 4,
+      "dispatch_token": "7d2e9a41c0b3-5-ab12cd34",
+      "action": "click",
+      "target": {
+        "role": "button",
+        "name": "Entwurf speichern"
+      },
+      "status": "input_sent",
+      "started_at": "2026-12-12T18:44:34.000+00:00",
+      "ended_at": "2026-12-12T18:44:34.500+00:00",
+      "result": {}
+    },
+    {
+      "run_id": "run_0f1e2d3c4b5a",
+      "idx": 5,
+      "dispatch_token": null,
+      "action": "verify",
+      "target": "CRM",
+      "status": "verified",
+      "started_at": "2026-12-12T18:44:35.000+00:00",
+      "ended_at": "2026-12-12T18:44:35.500+00:00",
+      "result": {}
+    }
+  ]
+}

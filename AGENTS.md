@@ -8,9 +8,10 @@ Gemini beobachtet zeitgestempelte Aktionen und geänderte Screenshots, erkennt
 Workflows, klärt Absichten und wählt relevante Belege zur Speicherung aus.
 Konkrete Ausführungen benötigen Nutzerfreigabe. CLI und Webinterface begleiten
 den Ablauf; zwei Browser-Demos zeigen den Nutzen, begrenzen aber nicht den Scope.
-Zielplattform ist der Linux-Desktop in Docker mit Cua, wie im vorhandenen Starter.
-Der Nutzer arbeitet über den interaktiven Viewer im Gast; der Host-Desktop wird
-nicht aufgenommen oder gesteuert. Der Windows-Rework-Prototyp ist keine Zielplattform.
+Zielplattform ist ein Linux-X11-Desktop in zwei Betriebsarten: **Docker** mit Cua
+wie im vorhandenen Starter (für Windows-/macOS-Hosts und die Demo; Nutzer arbeitet
+über den Viewer, der Host-Desktop wird nicht aufgenommen) und **nativ** auf einem
+Linux-X11-Desktop (nur nach ausdrücklichem Start; siehe docs/01-architektur.md). Der Windows-Rework-Prototyp ist keine Zielplattform.
 
 ## Verbindlicher Planungskontext
 

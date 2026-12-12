@@ -20,10 +20,11 @@ Demo-Seiten dürfen keine Copilot-Freigaben auslösen.
 Copilot-HTTP/SSE liegt am Host; die Demo-Web-API liegt separat auf Gast-Loopback.
 Der Cua-Viewer transportiert menschliche Eingaben in den Linux-Container.
 Agentenaktionen laufen ausschließlich über den freigegebenen Cua-Adapter.
-Es gibt keine Win32-Eingaben und keine globale Aufnahme des Host-Desktops.
+Es gibt keine Win32-Eingaben. In der Docker-Betriebsart keine Aufnahme des Host-Desktops;
+in der nativen Betriebsart ist der eigene X11-Desktop der „Gast“ (`desktop_kind=native`).
 
 Interner Vertrag `DesktopSession`:
-`desktop_id`, `epoch`, `container_id`, `image_digest`, `display_id`,
+`desktop_id`, `desktop_kind` (`docker | native`), `epoch`, `container_id` (nur Docker), `image_digest`, `display_id`,
 `width`, `height`, `coordinate_space`, `viewer_status`, `recorder_status`.
 Token nicht in öffentlichen Statusantworten ausgeben.
 Ein Neustart von Container/Display erhöht die Epoche und invalidiert Kontextbindungen.
