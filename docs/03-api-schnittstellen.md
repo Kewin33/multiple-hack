@@ -120,6 +120,7 @@ Alle Pfade relativ zu `/api/v1`. Listen mit Cursor und begrenztem `limit`.
 | `POST /sessions/{id}/stop` | Sitzung beenden; Teilzustand dokumentieren |
 | `GET /sessions/{id}/events` | vorhandene Ereignisse und Lücken |
 | `GET /artifacts/{id}` | berechtigter Zugriff; `410` bei verfallenem Inhalt |
+| `GET /memory?q=&limit=` | Nur lesend: Bildschirmgedächtnis (`screen_vectors`) mit Suche, Status und letzten 30 Screenshots samt Indexstatus; Konsolenseite „Memory“ |
 | `GET /workflows` | Kandidaten und bestätigte Workflows |
 | `GET /workflows/{id}/versions/{version}` | Schritte, Absicht, Confidence, Belege |
 | `POST /workflows/{id}/versions` | Korrektur mit Ausgangsversion; neue Version |

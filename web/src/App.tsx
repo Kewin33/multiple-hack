@@ -9,6 +9,7 @@ import type {
   IntentQuestion,
 } from "../../contracts/api-v1";
 import { History } from "./History";
+import { Memory } from "./Memory";
 import { useEffect, useState, useRef } from "react";
 
 const providers = ["Gemini", "OpenAI"] as const;
@@ -372,6 +373,7 @@ export function App() {
         <span />
         <button onClick={() => go("console")}>Console</button>
         <button onClick={() => go("Tasks")}>Tasks</button>
+        <button onClick={() => go("Memory")}>Memory</button>
         <button onClick={() => go("General")}>Preferences</button>
       </header>
       {!online && (
@@ -384,6 +386,8 @@ export function App() {
       {notice && <p role="status">{notice}</p>}
       {page === "Tasks" ? (
         <Tasks />
+      ) : page === "Memory" ? (
+        <Memory />
       ) : page === "console" ? (
         <>
           {status && (

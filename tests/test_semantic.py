@@ -59,6 +59,19 @@ class MemoryTest(unittest.TestCase):
         m.index("late", ["Old phrase"], 0)
         self.assertEqual(m.status()["lines"], 0)
 
+    def test_records_view(self):
+        m = self.memory
+        m.index("one", ["Nordlicht Werkstoffe", "100% sicher_test"], 0)
+        view = m.records()
+        self.assertEqual(view["lines"], 2)
+        self.assertEqual(view["frames"], [])
+        self.assertEqual({r["text"] for r in view["records"]}, {"Nordlicht Werkstoffe", "100% sicher_test"})
+        self.assertTrue(all(r["embedded"] for r in view["records"]))
+        self.assertEqual([r["text"] for r in m.records("nordlicht")["records"]], ["Nordlicht Werkstoffe"])
+        self.assertEqual(m.records("%")["matches"], 1)
+        self.assertEqual(m.records("_")["matches"], 1)
+        self.assertEqual(m.records("missing")["records"], [])
+
     @unittest.skipUnless(
         (CACHE / "model.onnx").exists(),
         "Run python -m copilot.semantic for local model test",

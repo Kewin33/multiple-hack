@@ -82,6 +82,10 @@ def build_app(core) -> FastAPI:
     def status():
         return core.status()
 
+    @app.get("/api/v1/memory")
+    def memory(q: str = "", limit: int = 200):
+        return core.semantic.records(q[:200], max(1, min(limit, 1000)))
+
     @app.post("/api/v1/autocomplete/request")
     def request_completion():
         core.suggestions.request_completion()

@@ -572,3 +572,79 @@ aside.expanded p {
   font-size: 18px;
   font-weight: 600;
 }
+.memory code {
+  background: #f5f5f2;
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+.memory input[type="search"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  border: 1px solid #d6d6d2;
+  border-radius: 12px;
+  font: inherit;
+}
+.frames {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.frames button {
+  display: grid;
+  grid-template-columns: 80px 1fr auto;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border-color: transparent;
+  background: transparent;
+  text-align: left;
+  font-size: 14px;
+}
+.frames button:hover:not(:disabled) {
+  background: #f5f5f2;
+}
+.frames span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.frames b {
+  font-size: 12px;
+  font-weight: 600;
+  color: #9a6700;
+}
+.frames b[data-indexed="true"] {
+  color: #1a7f37;
+}
+.frames img {
+  display: block;
+  max-width: 100%;
+  margin: 6px 0 12px;
+  border: 1px solid #e6e6e3;
+  border-radius: 10px;
+}
+.records {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.records th {
+  text-align: left;
+  font-size: 12px;
+  color: #66666a;
+  padding: 6px 8px;
+}
+.records td {
+  padding: 6px 8px;
+  border-top: 1px solid #eeeeeb;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.records td:first-child {
+  white-space: nowrap;
+  color: #66666a;
+  width: 80px;
+}

@@ -137,6 +137,41 @@ class ScreenMemory:
             adapter=self.adapter + self.browser_status,
         )
 
+    def records(self, search="", limit=200, frames=30):
+        """Read-only view for the console: recent screenshots with index state and stored lines."""
+        display = getattr(self.core.desktop, "display", ":1")
+        native = self.core.desktop.kind == "native"
+        shots = self.db.q(
+            """SELECT a.id, e.captured_at, e.window_title, a.availability,
+            EXISTS(SELECT 1 FROM indexed_frames f WHERE f.id=a.id AND f.scope=?) AS indexed
+            FROM events e JOIN artifacts a ON a.id=e.artifact_id
+            JOIN sessions s ON s.id=e.session_id JOIN desktop_instances d ON d.id=s.desktop_id
+            WHERE e.type='frame' AND a.kind='screenshot' AND d.display=? AND (d.image_digest='native-x11')=?
+            ORDER BY e.captured_at DESC LIMIT ?""",
+            (self.scope, display, native, frames),
+        )
+        where, args = "scope=?", [self.scope]
+        if search.strip():
+            where += " AND text LIKE ? ESCAPE '\\'"
+            args.append("%" + re.sub(r"([%_\\])", r"\\\1", search.strip()) + "%")
+        lines = self.db.q(
+            f"SELECT text, seen, vector IS NOT NULL AS embedded FROM screen_vectors WHERE {where} "
+            "ORDER BY seen DESC, rowid DESC LIMIT ?",
+            (*args, limit),
+        )
+        matches = self.db.one(f"SELECT count(*) FROM screen_vectors WHERE {where}", args)[0]
+        return dict(
+            **self.status(),
+            scope=self.scope,
+            matches=matches,
+            frames=[
+                dict(id=r["id"], captured_at=r["captured_at"], window_title=r["window_title"] or "",
+                     indexed=bool(r["indexed"]), image=r["availability"] == "present")
+                for r in shots
+            ],
+            records=[dict(text=r["text"], seen=r["seen"], embedded=bool(r["embedded"])) for r in lines],
+        )
+
     def event(self, e):
         if e["event"] == "frame.captured":
             self.wake.set()
