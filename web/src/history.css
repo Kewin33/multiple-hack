@@ -1,0 +1,129 @@
+.heading,
+.demoTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.heading h1 {
+  font-size: 38px;
+  margin: 14px 0 2px;
+}
+.caption,
+.track time {
+  color: #606064;
+  font-size: 13px;
+}
+.activity section {
+  margin: 12px 0;
+  padding: 12px 18px 8px;
+}
+.activity h2 {
+  font-size: 17px;
+  margin: 0 0 6px;
+}
+.activity small {
+  padding: 2px 7px;
+  border-radius: 20px;
+  background: #eeeef0;
+}
+.track {
+  display: flex;
+  overflow-x: auto;
+  padding: 4px 0;
+  scrollbar-width: thin;
+}
+.track button {
+  flex: none;
+  min-width: 94px;
+  border: none;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0 6px;
+  background: transparent;
+  font-size: 13px;
+  text-transform: capitalize;
+  border-radius: 8px;
+  outline-offset: -2px;
+}
+.track button:hover {
+  background: #f5f5f7;
+}
+.track i {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #ddd;
+  border-radius: 50%;
+  background: white;
+  margin-bottom: 3px;
+}
+.track button {
+  background-image: linear-gradient(#ddd, #ddd);
+  background-size: 100% 1px;
+  background-repeat: no-repeat;
+  background-position: center 18px;
+}
+.track button:hover i,
+.track button:focus-visible i {
+  background: #111;
+  color: white;
+}
+.track time {
+  font: 11px monospace;
+  letter-spacing: 0.02em;
+}
+.activity section:nth-last-child(2) i {
+  background: #111;
+  color: white;
+}
+.Warning i {
+  color: #945400;
+  background: #fff5df;
+}
+.Error i {
+  color: #bc2828;
+  background: #ffefef;
+}
+.Critical i {
+  background: #b32235;
+  color: white;
+}
+.shade {
+  position: fixed;
+  inset: 0;
+  background: #10101466;
+}
+.inspect {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: min(540px, 94vw);
+  max-height: 86vh;
+  overflow: auto;
+  padding: 24px;
+  background: white;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.inspect button {
+  float: right;
+  padding: 8px;
+  display: flex;
+}
+.inspect pre {
+  background: #f5f5f7;
+  padding: 16px;
+  border-radius: 12px;
+  white-space: pre-wrap;
+  font-size: 13px;
+}
+.inspect img {
+  max-width: 100%;
+}
+.inspect h2 {
+  text-transform: capitalize;
+}
