@@ -277,7 +277,7 @@ guest/
   recorder/            Linux-/Viewer-Ereignisbrücke, Fokus und Fensterkontext
   demo_server/         Gastlokale UI-Datenendpunkte, ohne Agentenwerkzeuge
 docker/
-  Dockerfile           geplante Erweiterung des gepinnten Cua-Linux-Images
+  Dockerfile           gepinntes Cua-Image plus Mousepad (COPILOT_IMAGE)
   entrypoint/          Gast-Recorder und Demo-Server starten
 web/src/
   app/                 Navigation und Anwendungshülle

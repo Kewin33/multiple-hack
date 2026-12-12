@@ -1,6 +1,6 @@
 # Fahrplan und Meilensteine
 
-**Status: in Umsetzung.** M0 erfüllt; Ist-Stand pro Kriterium unter
+**Status: in Umsetzung.** M0 erfüllt, Demo A und B laufen durchgängig (simuliert); Ist-Stand pro Kriterium unter
 [Ist-Stand der Abnahme](#ist-stand-der-abnahme-12122026-branch-featbackend-mvp).
 
 Ziel: Zwei Browser-Demos im **Cua-Linux-Desktop in Docker** funktionieren vom
@@ -197,25 +197,25 @@ unterbrochene Läufe bleiben als unbestätigt sichtbar.
 Alle Läufe auf dem gepinnten Cua-Image (Docker). **Menschliche Eingaben sind in den
 Tests simuliert** (`xdotool` ohne Dispatch-Marker, derselbe XTEST-Weg wie der Viewer).
 Das ersetzt nicht die Abnahme mit einer echten Person. Modell: OpenAI `gpt-6.2-astra`.
-Skripte: `scripts/e2e_demo.py`, `scripts/e2e_editor.py`, `scripts/e2e_restart.py`;
-Unit-Tests: `tests/` (22 Fälle).
+Skripte: `scripts/e2e_demo.py` (`--only a|b|edges`), `scripts/e2e_editor.py`, `scripts/e2e_restart.py`;
+Unit-Tests: `tests/` (23 Fälle). Code-Stand der Läufe: `d89cf24`.
 
 | ID | Stand | Nachweis / offener Punkt |
 |---|---|---|
 | AC-01 | teilweise | Demo A: 3 simulierte Übertragungen → aktiver, parametrisierter Workflow. Echte menschliche Durchläufe im Viewer stehen aus |
-| AC-02 | teilweise | Unit-Tests: zu wenige Episoden, sichtbare Werte, Duplikate. Einzelbeispiel/Abbruch im Live-Lauf offen |
+| AC-02 | bestanden (simuliert) | Unit-Tests (zu wenige Episoden, unsichtbare Werte, Duplikate). Live: A-106 ohne Firma → Vorschau mit `missing: [firma]`, Feld bleibt leer |
 | AC-03 | bestanden | Unit-Test und Demo A: vor Freigabe kein Lauf, keine Mutation |
 | AC-04 | bestanden (simuliert) | Demo A: genau ein korrekter CRM-Entwurf D-0004, Quelle unverändert. Demo B: T-208 nach bestätigter Regel als Technik gespeichert |
-| AC-05 | offen | Ablehnen und Eingriff während eines Laufs im Randfall-Lauf; der Lauf brach vorher ab (Timeout beim Aufbau von Demo A). Unit-Tests für Ablehnung grün |
-| AC-06 | offen | `scripts/e2e_restart.py` geschrieben, noch nicht ausgeführt |
+| AC-05 | bestanden (simuliert) | Randfall-Lauf: Ablehnen → kein Lauf, kein neuer Vorschlag für A-105. Klick während des Laufs → `paused` vor der nächsten Eingabe, kein Entwurf |
+| AC-06 | bestanden (simuliert) | `e2e_restart.py` nach Demo B: Workflows, Episoden, Belege (Dateien vorhanden) und bestätigte Regel bleiben; abgebrochener Lauf `unverified`, kein Lauf startet von selbst |
 | AC-07 | bestanden | Identische Bildbytes werden referenziert (z. B. 40 gesendet, 4 dedupliziert) |
 | AC-08 | bestanden | Demo A: Agentenaktionen in keiner menschlichen Episode; Unit-Test |
-| AC-09 | bestanden (simuliert) | `e2e_editor.py`: Chromium → Mousepad, Herkunft exakt (16 Mensch / 37 Agent), Inhalt über die UI zurückgelesen. Mousepad wird im Test nachinstalliert |
+| AC-09 | bestanden (simuliert) | `e2e_editor.py`: Chromium → Mousepad, Herkunft exakt getrennt, Inhalt über die UI zurückgelesen. Zusätzlich mit `docker/Dockerfile` (Mousepad fest installiert). Gelernter Workflow über beide Apps nicht gezeigt |
 | AC-10 | teilweise | Modellfehler (401/503) als fehlgeschlagene Analyse sichtbar; Lauf „unverified“ statt Erfolg. Gezielte Ausfalltests offen |
-| AC-11 | offen | wie AC-06 |
-| AC-12 | bestanden | M0-Nachweis; Executor pausiert bei menschlicher Eingabe (Code). Live-Test im Randfall-Lauf offen |
+| AC-11 | bestanden (simuliert) | Container-Neuanlage: neue Epoche, Demo-Daten erhalten, alter Vorschlag `stale`, Freigabe darauf 409 |
+| AC-12 | bestanden | M0-Nachweis; live im Randfall-Lauf: menschlicher Klick pausiert den Lauf |
 | AC-13 | bestanden (Docker) | Recorder liest nur das Gast-Display. Nativ: Aufnahme nur bei laufender CLI, nur im Container getestet |
-| AC-14 | teilweise | Melde-Gate per Unit-Tests (Zurückhalten beim Tippen, genau ein Hinweis, eine Meldung zur Zeit). Live-Nachweis im Randfall-Lauf offen |
+| AC-14 | bestanden (simuliert) | Live: Vorschlag A-105 entsteht beim Tippen → `held/user_active`, an der nächsten Aufgabengrenze genau ein Hinweis. Unit-Tests zusätzlich |
 
 Ebenfalls umgesetzt: native Betriebsart (`COPILOT_DESKTOP=native`, im Container
 getestet), Langfuse-Export, Korrektur-Endpunkt, Dashboard-Vertrag in `contracts/`.

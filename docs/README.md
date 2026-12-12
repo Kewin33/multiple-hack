@@ -177,7 +177,8 @@ gespeicherte Zuordnung eines neuen Falls nach Freigabe.
 | AC-13 | Docker: Host-Eingaben außerhalb des Viewers werden weder aufgezeichnet noch durch den Agenten gesteuert. Nativ: Aufnahme nur nach ausdrücklichem Start, sichtbar und jederzeit pausierbar |
 | AC-14 | Während eines laufenden menschlichen Durchlaufs erscheint kein Hinweis; an der nächsten Aufgabengrenze genau einmal; nach „Später“/„Ablehnen“ kein erneuter Hinweis für dieselbe Version bzw. denselben Datensatz ([Melde-Regel](#wann-der-copilot-sich-meldet--und-wann-er-still-bleibt)) |
 
-Alle Abnahmen sind derzeit **offen**. Die Erkennung darf keine versteckten
+Ist-Stand je Kriterium (mit simulierten menschlichen Eingaben): [Fahrplan, Ist-Stand der Abnahme](07-meilensteine.md#ist-stand-der-abnahme-12122026-branch-featbackend-mvp).
+Die Abnahme mit einer echten Person im Viewer steht für alle Kriterien noch aus. Die Erkennung darf keine versteckten
 Testfall-IDs oder erwarteten Kategorien aus Fixtures verwenden. Testharness darf
 Ergebnisse unabhängig über Datenbank/DOM prüfen; der Agent darf darüber keine
 UI-Bedienung abkürzen. Mehrere Läufe mit variierenden Texten und Fensterpositionen
@@ -189,21 +190,24 @@ Ein fokussierter MVP ist realistisch. Beliebige zuverlässige PC-Automatisierung
 ist anspruchsvoller: Aufgabenabschluss, implizite Regeln, Fensterfokus,
 Unterbrechungen und Ergebnisprüfung bleiben die Hauptschwierigkeiten.
 
-[starter/openai_first_run.py](../starter/openai_first_run.py) ist die maßgebliche
-Desktop-Grundlage: gepinntes Cua-Linux-Image, Docker-Lebenszyklus, Screenshots/Klicks
-im Gast und interaktiver manueller Desktop über den Viewer. Der manuelle Modus
-führt noch keinen Agenten aus; der bisherige Live-Modus nutzt OpenAI und einen
-Watch-only-Kiosk. Keiner dieser Modi erfüllt bereits unseren kombinierten Ablauf.
+**Implementiert (Branch `feat/backend-mvp`, Stand 12.12.2026):**
 
-[Rework](../Rework/README.md) ist ein separater Windows-Prototyp mit Gemini Live
-(das Zielsystem nutzt stattdessen die Standard-API),
-FastMCP und Terminalausgabe. Modell-/Vertragslogik kann als Ausgangspunkt dienen;
-Windows-Aufnahme und Windows-Steuerung sind **keine Zielabhängigkeiten**.
-Seine Tests belegen keine Linux-Kompatibilität.
+- Gast-Recorder mit Herkunft (XInput2 + Dispatch-Marker, M0), Capture mit
+  normalisierter Aktionskette, Bild-Deduplizierung und Accessibility-Zielen
+- Gast-Demo-Server mit Anfrageeingang, CRM und Support Desk (synthetische Daten)
+- Beobachter über zustandslose Modellaufrufe mit Meldewerkzeugen (Standard OpenAI,
+  Gemini wählbar), Workflow-Gedächtnis mit Versionen, Regeln und Belegen
+- Melde-Gate, Freigabe je Durchlauf mit Idempotenz, Executor mit sichtbaren
+  UI-Eingaben und Ergebnisprüfung, FastAPI/SSE, CLI `uv run python -m copilot`
+- native Betriebsart (`COPILOT_DESKTOP=native`, nur im Container getestet),
+  abgeleitetes Image mit Mousepad (`docker/Dockerfile`, `COPILOT_IMAGE`)
+- Dashboard in `web/` (zweite Person, [HANDOFF-web.md](../HANDOFF-web.md)), Vertrag in `contracts/`
 
-**Abweichung:** Der Prototyp gibt Gemini direkte Desktop-Tools. Es fehlen insbesondere
-vollständige menschliche Mausbeobachtung, Bild-Deduplizierung, Workflow-Gedächtnis,
-strukturierte Erkennung, serverseitige Freigaben, Webinterface, Langfuse und neue Demos.
-Auch die Live-Ereignisbrücke aus dem Linux-Gast und eine belastbare Zuordnung der
-Viewer-Eingaben fehlen. Diese werden vor den Erkennungsfeatures nachgewiesen.
-Die geplante Freigabegrenze muss technisch erzwungen werden, nicht nur im Prompt.
+**Bekannte Grenzen:** Umlaute gehen beim Tippen über den Cua-Viewer verloren
+(Eingabeweg von Cua, nicht der Recorder). Chromium liefert keine Feldwerte über
+Accessibility; geprüft wird deshalb das gespeicherte Ergebnis. Tippt ein Mensch
+während einer Agenten-Texteingabe genau die erwartete Taste, zählt sie als Agent.
+
+[starter/openai_first_run.py](../starter/openai_first_run.py) bleibt die Grundlage
+für Image-Digest und Viewer-Muster. [Rework](../Rework/README.md) ist ein separater
+Windows-Prototyp und nur Referenz; seine Tests belegen keine Linux-Kompatibilität.
