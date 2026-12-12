@@ -155,7 +155,7 @@ Rückkehr zur Queue oder Beginn des nächsten Datensatzes stützt eine Grenze.
 Eine Pause oder ein Speicherkürzel allein beweist keinen Abschluss.
 
 Unterbrechungen, verschachtelte Abläufe und tagesübergreifende Wiederholungen
-berücksichtigen. Startheuristik als Vorschlag: drei ähnliche abgeschlossene
+berücksichtigen. Startheuristik als Vorschlag: zwei (konfigurierbar) ähnliche abgeschlossene
 menschliche Episoden vor einem belastbaren Wiederholungsvorschlag.
 Das ist kein statistischer Beweis; Kandidat und Rückfrage sind früher möglich.
 

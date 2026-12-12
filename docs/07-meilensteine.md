@@ -1,7 +1,7 @@
 # Fahrplan und Meilensteine
 
-**Status: geplant.** Der vorhandene Cua-Desktop-Starter ist die technische
-Grundlage. Die nachfolgenden Abnahmen stehen noch aus.
+**Status: in Umsetzung.** M0 erfüllt; Ist-Stand pro Kriterium unter
+[Ist-Stand der Abnahme](#ist-stand-der-abnahme-12122026-branch-featbackend-mvp).
 
 Ziel: Zwei Browser-Demos im **Cua-Linux-Desktop in Docker** funktionieren vom
 menschlichen Vormachen im Viewer bis zum geprüften Ergebnis nach Nutzerfreigabe.
@@ -191,6 +191,35 @@ Workflow-Version, bestätigte Nutzerregel und Belege bleiben abrufbar; Demo-Date
 überleben die Container-Neuanlage. Alte Vorschläge und Fensterbindungen sind
 ungültig. Neustart und Netzwerk-Reconnect senden keine alten Aktionen erneut;
 unterbrochene Läufe bleiben als unbestätigt sichtbar.
+
+## Ist-Stand der Abnahme (12.12.2026, Branch `feat/backend-mvp`)
+
+Alle Läufe auf dem gepinnten Cua-Image (Docker). **Menschliche Eingaben sind in den
+Tests simuliert** (`xdotool` ohne Dispatch-Marker, derselbe XTEST-Weg wie der Viewer).
+Das ersetzt nicht die Abnahme mit einer echten Person. Modell: OpenAI `gpt-6.2-astra`.
+Skripte: `scripts/e2e_demo.py`, `scripts/e2e_editor.py`, `scripts/e2e_restart.py`;
+Unit-Tests: `tests/` (22 Fälle).
+
+| ID | Stand | Nachweis / offener Punkt |
+|---|---|---|
+| AC-01 | teilweise | Demo A: 3 simulierte Übertragungen → aktiver, parametrisierter Workflow. Echte menschliche Durchläufe im Viewer stehen aus |
+| AC-02 | teilweise | Unit-Tests: zu wenige Episoden, sichtbare Werte, Duplikate. Einzelbeispiel/Abbruch im Live-Lauf offen |
+| AC-03 | bestanden | Unit-Test und Demo A: vor Freigabe kein Lauf, keine Mutation |
+| AC-04 | bestanden (simuliert) | Demo A: genau ein korrekter CRM-Entwurf D-0004, Quelle unverändert. Demo B: T-208 nach bestätigter Regel als Technik gespeichert |
+| AC-05 | offen | Ablehnen und Eingriff während eines Laufs im Randfall-Lauf; der Lauf brach vorher ab (Timeout beim Aufbau von Demo A). Unit-Tests für Ablehnung grün |
+| AC-06 | offen | `scripts/e2e_restart.py` geschrieben, noch nicht ausgeführt |
+| AC-07 | bestanden | Identische Bildbytes werden referenziert (z. B. 40 gesendet, 4 dedupliziert) |
+| AC-08 | bestanden | Demo A: Agentenaktionen in keiner menschlichen Episode; Unit-Test |
+| AC-09 | bestanden (simuliert) | `e2e_editor.py`: Chromium → Mousepad, Herkunft exakt (16 Mensch / 37 Agent), Inhalt über die UI zurückgelesen. Mousepad wird im Test nachinstalliert |
+| AC-10 | teilweise | Modellfehler (401/503) als fehlgeschlagene Analyse sichtbar; Lauf „unverified“ statt Erfolg. Gezielte Ausfalltests offen |
+| AC-11 | offen | wie AC-06 |
+| AC-12 | bestanden | M0-Nachweis; Executor pausiert bei menschlicher Eingabe (Code). Live-Test im Randfall-Lauf offen |
+| AC-13 | bestanden (Docker) | Recorder liest nur das Gast-Display. Nativ: Aufnahme nur bei laufender CLI, nur im Container getestet |
+| AC-14 | teilweise | Melde-Gate per Unit-Tests (Zurückhalten beim Tippen, genau ein Hinweis, eine Meldung zur Zeit). Live-Nachweis im Randfall-Lauf offen |
+
+Ebenfalls umgesetzt: native Betriebsart (`COPILOT_DESKTOP=native`, im Container
+getestet), Langfuse-Export, Korrektur-Endpunkt, Dashboard-Vertrag in `contracts/`.
+Das Dashboard (`web/`) baut eine zweite Person ([HANDOFF-web.md](../HANDOFF-web.md)).
 
 ## Nachweise und Startpunkt
 

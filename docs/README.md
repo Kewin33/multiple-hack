@@ -74,6 +74,9 @@ technische Ausgestaltung. Änderungen hier datieren und in den Fachdateien nachf
 | 12.12.2026 | Vorschlag | Lokalen Sequenzvergleich plus Gemini gegen Gemini allein prüfen; [Recherche und Messplan](06-recherche-workflow-erkennung.md) |
 | 12.12.2026 | Bestätigt | Melde-Regel „wann helfen, wann still“ als eigenes Abnahmekriterium (AC-14); Kernfrage des Briefings. Schwellenwerte sind Vorschlag |
 | 12.12.2026 | Bestätigt | Kein Gemini Live: Audio wird nicht genutzt. Standard-Gemini-API mit Function Calling auf begrenzten Analysefenstern; einfacher, günstiger, besser nachvollziehbar |
+| 12.12.2026 | Bestätigt | Beobachter-Modell standardmäßig OpenAI `gpt-6.2-astra` (Nutzerfreigabe: „OpenAI, wenn schneller“). Gemessen 2–9 s pro Analyse gegenüber 30–55 s mit Gemini 3.8 Flash. Gemini bleibt über `COPILOT_MODEL_PROVIDER=gemini` wählbar; kein automatischer Wechsel zwischen Anbietern |
+| 12.12.2026 | Bestätigt | Langfuse Cloud angebunden; Schlüssel nur in der lokalen `.env`, Export pro Modellaufruf mit Sitzungs-ID geprüft |
+| 12.12.2026 | Vorschlag | Mindestzahl menschlicher Episoden für aktive Workflows: 2 (`COPILOT_MIN_HUMAN_EPISODES`), damit die Demo kurz bleibt; Rückfragen und Kandidaten auch früher |
 
 ## Wann der Copilot sich meldet — und wann er still bleibt
 

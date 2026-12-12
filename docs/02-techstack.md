@@ -12,7 +12,7 @@ Weitere Komponenten sind Zielplanung; siehe [Architektur](01-architektur.md).
 | Host-Voraussetzungen | Docker Engine/Desktop, Python, Cua Spaces | Vorhandenen Starterpfad verwenden; Host-OS ist nicht die Aufnahmeplattform |
 | Desktop/Viewer | Cua im Gast, interaktiver Cua-Viewer am Host | Mensch und Agent arbeiten auf demselben Linux-Desktop |
 | Backend | Python, asynchrone I/O auf dem Host | CLI, Modellverbindungen, API, Freigaben, Speicher |
-| Modell | Gemini über `google-genai`, Standard-API (`generate_content`) mit Function Calling | Bestätigt: kein Live/Audio. Bildfähiges, kostengünstiges Modell; konkrete Modell-ID bei Umsetzung festlegen |
+| Modell | OpenAI Responses API (`gpt-6.2-astra`, Standard) oder Gemini Standard-API (`gemini-3.8-flash`), jeweils mit Function Calling | Implementiert, umschaltbar über `COPILOT_MODEL_PROVIDER`; kein Live/Audio. Gemessen: OpenAI 2–9 s, Gemini 30–55 s pro Analyse |
 | Desktop-Steuerung | Cua-Adapter über den vorhandenen Host→Gast-Pfad | Screenshots/Klicks bereits im Starter; weitere Operationen am gepinnten Image prüfen |
 | Tool-Grenze | Optional FastMCP über stdio am Host | Kann die logischen Rework-Tools kapseln; keine Windows-Toolimplementierung übernehmen |
 | Bildverarbeitung | Cua-Screenshots, Pillow zur Filterung | Keine Bildschirmaufnahme des Hosts |
@@ -24,8 +24,8 @@ Weitere Komponenten sind Zielplanung; siehe [Architektur](01-architektur.md).
 | Demo-Apps | Chromium und eigener Demo-Webserver im Gast | Beide Browser-Demos innerhalb des Linux-Desktops |
 | Gedächtnis | SQLite plus Belegdateien auf dem Host | Überlebt das Entfernen/Neuanlegen des Desktop-Containers |
 | Demo-Persistenz | begrenzter Bind-Mount `out/demo/` | Gast-Webserver besitzt die Demo-Datenbank |
-| Observability | Langfuse Cloud | Bestätigte Vorgabe |
-| Weitere Modelle | OpenAI optional | Kein MVP-Erfordernis, kein automatischer Fallback |
+| Observability | Langfuse Cloud (SDK 5.x) | Implementiert; ein Trace pro Modellaufruf mit Sitzungs-ID |
+| Modellwechsel | nur per Konfiguration | Kein automatischer Fallback zwischen Anbietern; vorübergehende Überlast wird mit Backoff wiederholt |
 
 ## Abhängigkeiten und vorhandene Grundlage
 
@@ -148,7 +148,10 @@ Frontend, Beispielen, Git oder Logs.
 | `LANGFUSE_PUBLIC_KEY` | API-Public-Key aus dem Langfuse-Projekt, nicht nur Projekt-ID |
 | `LANGFUSE_SECRET_KEY` | API-Secret-Key desselben Projekts |
 | `LANGFUSE_BASE_URL` | passende Cloud-Region, hier vorgesehen `https://cloud.langfuse.com` |
-| `OPENAI_API_KEY` | ausschließlich für explizit aktivierte Zusatzfunktion |
+| `OPENAI_API_KEY` | Standard-Beobachtermodell. Die `.env` hat Vorrang vor einer globalen Shell-Variable (z. B. `ollama`); Endpunkt fest `api.openai.com` |
+| `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT` | Standard `gpt-6.2-astra`, `low` |
+| `COPILOT_MODEL_PROVIDER` | `openai` (Standard, wenn Schlüssel vorhanden) oder `gemini` |
+| `COPILOT_DESKTOP` | `docker` (Standard) oder `native` |
 | geplante Puffer-/Speicher-/Kostenlimits | konkrete Werte noch offen |
 | geplantes Desktop-Image, Display-Auflösung und Datenverzeichnis | reproduzierbare Linux-Gast-Konfiguration |
 | Cua-Sessiontoken und zugewiesener Viewer-Port | pro Start erzeugen/ermitteln, nicht als Provider-Key behandeln |
