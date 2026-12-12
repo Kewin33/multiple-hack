@@ -46,6 +46,7 @@ keine gemessene Erfolgswahrscheinlichkeit und niemals eine Freigabe.
 | [Corporate Design](05-corporate-design.md) | Radix UI, visuelle Identität, Dashboard und Demo-UX |
 | [Recherche: Workflow-Erkennung](06-recherche-workflow-erkennung.md) | Papers, bestehende Lösungen, Eignung für den MVP und Vergleichstest |
 | [Fahrplan und Meilensteine](07-meilensteine.md) | Baufolge, Abhängigkeiten, Blocker und überprüfbare Zwischenziele |
+| [Hackathon-Briefing](hackathon-brief.md) | Ursprüngliche README der Veranstalter mit Startern und Datensätzen |
 
 Diese Datei ist Einstieg, Entscheidungsregister und Abnahmevertrag.
 Alle Planungsdokumente sind in [AGENTS.md](../AGENTS.md) eingebunden.

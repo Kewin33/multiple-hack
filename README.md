@@ -1,113 +1,204 @@
-# Make It Hackathon
+# Marble Cognition
 
-**Marble’s computer-use track, Munich**
+**An AI assistant that watches how you work, learns the tasks you repeat, and offers to do the next one at the right moment.**
 
-![Task Autocomplete for knowledge work](media/task-autocomplete.gif)
+Copying requests from an inbox into a CRM is the same few steps, over and over. Do it a few times and Marble understands the task: what you read, where you type it, and what "done" looks like. When the next request comes in, it offers to do it for you. You check the values, approve, and watch it work.
 
-Computer-use models are getting better at working in the same software we use every day. At Marble, we think that will fundamentally change what it feels like to do knowledge work. A great coworker notices when there’s something they can take off your plate. You don’t have to stop, open a chat, and explain the job from scratch. What would it take for an agent to earn that same trust?
+There is no macro to record and no prompt to write.
 
-**Your challenge:** Build your own computer-use agent and explore what it feels like to work alongside it. It should live where people already work: on the desktop or in the browser. Use the sample traces as inspiration and design an experience that fits into someone’s day. The same nudge can be helpful before a task and distracting halfway through it. Show us how your agent knows when to help and when to stay quiet.
+## How it works
 
-## What we use at Marble
-
-At Marble, we build our desktop app with [Electron](https://www.electronjs.org/docs/latest) and use [Cua](https://cua.ai/docs) to let an agent work in the apps people already have open. The hackathon brief is more open: choose the interface that fits the person and the task. That might be a shortcut inside a browser tab, a voice cue while someone’s hands are busy, or something we haven’t thought of.
-
-**Two examples to get you going:**
-- **On the desktop:** [Our Cua + OpenAI Agents SDK starter](starter/openai_first_run.py) gives an agent three tools: see the screen, click, and ask the person for input. [Try the CLI](#try-the-cli) on a disposable desktop with fictional data.
-- **In the browser:** [OpenAI’s computer-use example](https://github.com/openai/openai-agents-python/blob/main/examples/tools/computer_use.py) shows how to connect an agent to a browser using Playwright. Borrow the parts that help; the interface you build is up to you.
-
-## Try the CLI
-
-Two ways to run it. Install [uv](https://docs.astral.sh/uv/) first, then:
-
-```sh
-git clone https://github.com/marble-company/make-it-hackathon.git
-cd make-it-hackathon
-```
-
-**1. The invoice desk in your browser** (needs Chrome):
-
-```sh
-uv run starter/first_run.py
-```
-
-It opens [the desk](app/index.html), reads a reply, and pauses before making a change. Press Enter to close. What happens next is yours to design.
-
-**2. An agent on a disposable desktop** ([Cua + OpenAI Agents SDK starter](starter/openai_first_run.py)). You play the employee: the agent checks a synthetic purchase request on screen and asks you which queue to use and why.
-
-1. Start Docker and pull the desktop image (**4.7 GB**, do it before the event):
-
-   ```sh
-   docker pull ghcr.io/trycua/linux@sha256:a54f40c5d5153d7d93b401081282d0aadc143bfb4352ea4efe65a3b135a0ae01
-   ```
-
-2. To watch the desktop live, install [Cua Spaces](https://cua.ai/download) once (no sign-in needed):
-
-   ```sh
-   curl -fsSL https://cua.ai/install.sh | sh -s -- --only spaces --no-onboarding
-   ```
-
-3. Unter Windows vor den folgenden `uv run`-Befehlen in PowerShell
-   `$env:PYTHONIOENCODING='utf-8'` setzen, damit die Ausgabe des Beleg-Pfeils
-   (`→`) nicht an der Konsolenkodierung scheitert.
-   Projektkonfiguration: Falls noch keine `.env` existiert, kopiere `.env.example`
-   nach `.env` (PowerShell: `Copy-Item .env.example .env`; Bash: `cp .env.example .env`).
-   Trage deinen OpenAI-Key nur lokal in `.env` ein. Die Datei ist git-ignoriert.
-   Für Replay und manuellen Desktop bleibt `OPENAI_API_KEY` leer.
-
-   ```sh
-   uv run --env-file .env starter/openai_first_run.py --live --watch
-   ```
-
-4. A browser tab opens with the desktop (watch-only). Once you see the purchase desk, press **Enter** in the terminal.
-5. Answer the agent's question in the terminal, with a reason, or press Enter to stop. Watch it click in the tab. It prints the receipt, for example `P-104 → Budget review`, and keeps the desktop open until you press **Enter** again.
-
-Skip `--watch` (and step 2) to run without a viewer: the desktop then has no network at all. With `--watch` it gets a port on your machine only (127.0.0.1). Live mode sends the practice desktop’s screenshots and your answers to OpenAI, so use only fictional information.
-
-### Manueller Linux-Desktop (ohne API-Key)
-
-Docker und Cua Spaces wie oben installieren; unter Windows den
-[Windows-Installer](https://cua.ai/download) verwenden. Der Starter sucht `cua`
-zuerst im PATH, dann unter `%LOCALAPPDATA%\Programs\cua\bin\cua.exe`.
-
-```sh
-uv run --env-file .env starter/openai_first_run.py --desktop
-```
-
-Der Browser zeigt einen bedienbaren Linux-Desktop mit normalem Chromium
-(kein Kiosk). Maus und Tastatur funktionieren im Viewer; Dateiübertragung ist
-deaktiviert. Es laufen **weder Agent noch Replay**. Enter im Terminal beendet
-die Sitzung und entfernt den temporären Container; Änderungen darin gehen verloren.
-`--desktop` aktiviert den Viewer automatisch und ist nicht mit `--live` kombinierbar.
-Die KI-Demo bleibt mit `--live --watch` absichtlich im Kiosk und nur zuschaubar:
-Ihre Klickschutzregeln setzen feste Bildschirmkoordinaten voraus.
-
-Keyloses Replay ohne Viewer:
-
-```sh
-uv run --env-file .env starter/openai_first_run.py
-```
-
-Vorhandene Shell-Variablen haben Vorrang vor `.env`. Bei einem veralteten Key
-die Variable nur in der aktuellen Shell entfernen:
-PowerShell `Remove-Item Env:OPENAI_API_KEY -ErrorAction SilentlyContinue`,
-Bash `unset OPENAI_API_KEY`; danach erneut starten.
-Nur synthetische Daten verwenden, insbesondere im Live-Modus.
-
-## One example to get started: invoice follow-up
-
-Two overdue invoices, two recorded decisions. For one, the employee drafts a reminder; for the other, she schedules a follow-up. If that sounds worth exploring, here’s a starting point. **You’re just as welcome to bring a different workflow.**
-
-- Open [the invoice desk](app/index.html) locally in your browser. It works offline and never sends an email.
-- Compare [the recordings and click traces](data/invoice-follow-up/) with [the workflow map](data/invoice-follow-up/workflow.json). Can you spot where the next click stops being obvious?
-- With Chrome and uv installed, run `uv run starter/first_run.py`. It opens the desk, reads a reply, and pauses before making a change. What happens next is yours to design.
-
-## Public datasets
-
-| Dataset | Surface | What you'll find |
+| | What happens | Who does it |
 |---|---|---|
-| [WONDERBREAD](https://huggingface.co/datasets/tkukurin/wonderbread) | SOP + browser use | Human demos with a written SOP, clicks, typing, screenshots and video |
-| [GUIOpsBench](https://arxiv.org/abs/2611.38462) | SOP + browser use | Cloud-console SOPs paired with step-by-step screen runs |
-| [SOP-Bench](https://huggingface.co/datasets/amazon/sop-bench) | SOP | Industrial SOP documents with tasks and expected outputs |
-| [PSAI](https://huggingface.co/datasets/anaisleila/computer-use-data-psai) | Browser use + computer use | Human screen recordings with mouse and keyboard events |
-| [A11y-CUA](https://huggingface.co/datasets/berkeley-hci/A11y-CUA) | Computer use + browser use | The same tasks done by people and by agents, with mouse and keyboard events |
+| **1. Watch** | Marble records clicks, typing and screenshots on the demo desktop | Recorder |
+| **2. Understand** | It works out which actions belong together, spots the repeated task and turns it into steps | **AI model** |
+| **3. Ask** | If your reason for a choice isn't clear, it asks you | **AI model** |
+| **4. Suggest** | It reads the next record on screen and prepares the values | **AI model** |
+| **5. Wait** | It holds the suggestion until you reach a natural pause | Fixed rules |
+| **6. Act** | After you approve, it clicks and types in the real apps, then checks the result | Fixed steps, no AI |
+
+The AI does the learning and judging. It can only suggest: it has no way to click or type. Once you approve a plan, Marble follows exactly those steps.
+
+## When it helps, and when it stays quiet
+
+This was the question behind the challenge. Marble holds a suggestion back while:
+
+- you have clicked, typed or scrolled in the last 1.5 seconds
+- you are in the middle of filling in a form
+- another suggestion or run is already active
+- it isn't sure whether the last input came from you
+
+It suggests nothing at all until it has seen you complete the task at least twice. If you reject a suggestion, it won't offer that record again.
+
+## What you need
+
+- **A supported computer** with about 5 GB of free disk space
+
+  | Computer | Supported |
+  |---|---|
+  | Windows 10 or 11 (Intel/AMD) | Yes, not yet tested by us |
+  | Mac with Apple Silicon, macOS 14 or newer | Yes, not yet tested by us |
+  | Linux (Intel/AMD) | Yes, this is what we tested on |
+  | Intel Mac, or Windows on ARM | No |
+
+- **An OpenAI API key** with access to `gpt-6.2-astra`, or a **Gemini API key**. Marble cannot learn anything without one.
+
+Marble works in its own Linux desktop, which opens in a browser tab. With the setup below, it cannot see or control your own screen or apps.
+
+## Set it up
+
+### 1. Install four tools
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/). Start it and leave it running.
+- [uv](https://docs.astral.sh/uv/getting-started/installation/), which runs Marble
+- [Node.js](https://nodejs.org/) 22.12 or newer
+- Cua, which shows the demo desktop in your browser. On Windows, use the [installer](https://cua.ai/download). On Mac and Linux, run:
+
+  ```sh
+  curl -fsSL https://cua.ai/install.sh | sh -s -- --only spaces --no-onboarding
+  ```
+
+### 2. Download Marble and the demo desktop
+
+```sh
+git clone https://github.com/Kewin33/multiple-hack.git
+cd multiple-hack
+git switch feat/spotlight-automation
+docker pull ghcr.io/trycua/linux@sha256:a54f40c5d5153d7d93b401081282d0aadc143bfb4352ea4efe65a3b135a0ae01
+```
+
+### 3. Add your API key
+
+```sh
+cp .env.example .env
+```
+
+Open `.env` in a text editor and set these two lines. Add them if they are missing.
+
+```ini
+OPENAI_API_KEY=your-key
+COPILOT_DESKTOP=docker
+```
+
+To use Gemini instead:
+
+```ini
+GEMINI_API_KEY=your-key
+COPILOT_MODEL_PROVIDER=gemini
+COPILOT_DESKTOP=docker
+```
+
+`COPILOT_DESKTOP=docker` keeps Marble inside the demo desktop. Don't leave it out on Linux, or Marble will record your real screen.
+
+### 4. Build the dashboard
+
+```sh
+cd web
+npm ci
+npm run build
+cd ..
+```
+
+### 5. Start Marble
+
+```sh
+uv run --python 3.13 python -m copilot
+```
+
+Two browser tabs open: the **demo desktop** and the **Marble dashboard**. Put them side by side. If one doesn't open, use the links printed in the terminal.
+
+Press Enter in the terminal to stop.
+
+## Try it
+
+Work in the demo desktop and keep an eye on the dashboard. The demo apps are in German, and Marble's questions and explanations may be too. All the data is made up.
+
+### 1. Teach Marble a task
+
+The inbox (*Anfrageeingang*) is on the left and the CRM is on the right.
+
+1. Click request **A-101** in the inbox.
+2. Type its details into the CRM:
+
+   | CRM field | What to enter |
+   |---|---|
+   | *Name* | The sender |
+   | *Firma* | The company |
+   | *Anliegen* | The subject line |
+
+3. Click **Entwurf speichern** (save draft).
+4. Do the same for **A-102** and **A-103**.
+
+Letters such as *ö* and *ü* may not come through the browser tab. Just carry on without them.
+
+**You should see:** the task appears on the dashboard under **Recognized workflows**. If Marble asks a question, answer it there.
+
+### 2. Let Marble do the next one
+
+1. Click **A-104** in the inbox, then leave the mouse and keyboard alone.
+2. A suggestion appears on the dashboard with the values it read. Check them.
+3. Click **Approve this run** and watch the demo desktop. Marble fills in the CRM and saves the draft.
+
+Use **reject** to turn down a single suggestion. **later** silences the whole task until you restart Marble.
+
+### 3. Test its manners
+
+- **Interrupt it.** Open **A-105**, approve the suggestion, then click somewhere in the demo desktop while Marble is working. It stops before its next action and leaves the rest to you.
+- **Give it a gap.** Open **A-106**, which has no company. Marble should mark that value as *Missing* and leave the field alone instead of inventing one.
+
+### 4. Give it a task that needs judgement
+
+Click **B · Support Desk** on the dashboard.
+
+1. Sort **T-201** into *Abrechnung* (billing), **T-202** into *Technik* (technical) and **T-203** into *Vertragsänderung* (contract change). Click **Zuordnung speichern** after each one.
+2. Sort **T-205**, which fits more than one category. Marble may ask why you chose it. Answer on the dashboard.
+3. Open **T-208**, another unclear case, and see whether Marble applies your rule.
+
+### 5. Let it finish your typing
+
+1. Open **A-101** in the inbox again.
+2. Type `Nord` into *Firma* in the CRM and wait two seconds.
+3. The rest of the company name appears in grey. Press **Tab** twice quickly to accept it, or **Esc** to dismiss it.
+
+### 6. Optional: ask for something directly
+
+Spotlight is a small bar that floats on your own desktop. Keep Marble running and open a second terminal in the `multiple-hack/web` folder. Paste in the dashboard link from the first terminal.
+
+Mac and Linux:
+
+```sh
+MARBLE_AUTH_URL="dashboard-link" npm run desktop
+```
+
+Windows PowerShell:
+
+```powershell
+$env:MARBLE_AUTH_URL="dashboard-link"
+npm run desktop
+```
+
+Click the Marble dot at the bottom right and type *"Check disk space and show uptime"*. The AI turns your request into steps, and you approve them before they run in the demo desktop. Spotlight handles system information, new folders and web links.
+
+The ring around the dot shows what Marble is doing: green is ready, blue is thinking, purple is working, amber is waiting for your approval, grey is paused and red is a problem.
+
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| An error about Docker at startup | Make sure Docker Desktop is running |
+| An error about `cua` at startup | Install Cua, open a new terminal and start again |
+| `dashboard_not_built` | Repeat step 4, then restart Marble |
+| The dashboard says OFFLINE | Open the full dashboard link from the terminal. It changes with every start |
+| "API_KEY fehlt" (key missing) | Add the key to `.env` and restart. Keys typed into the dashboard's preferences are not used |
+| Another model error | Check that your key is valid and can use the model. You can set a different one with `OPENAI_MODEL` or `GEMINI_MODEL` in `.env` |
+| No suggestion appears | Check that the task is listed under **Recognized workflows**. If it isn't, do one more request by hand. If it is, open a request you haven't used yet and wait |
+| You want to start over | Stop Marble, delete the `out` folder and start again |
+
+## Good to know
+
+- **This is a hackathon prototype.** Our end-to-end tests used a live AI model with simulated mouse and keyboard input, so timing and wording may differ for you.
+- **Your data:** Marble sends screenshots of the demo desktop, and what you type there, to the AI provider you chose. Don't enter anything private. Recordings stay on your computer in the `out` folder.
+
+---
+
+Built for Marble's computer-use track at the Make It Hackathon, Munich.

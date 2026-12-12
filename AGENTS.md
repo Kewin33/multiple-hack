@@ -41,7 +41,8 @@ Alle Planungsdokumente in `docs/` gehören zum Projektkontext dieser `AGENTS.md`
 
 ## Arbeit im Repository
 
-- `README.md` enthält das Hackathon-Briefing und die bestehenden Startanweisungen.
+- `README.md` ist die englische Anleitung zum Ausprobieren der App für die Jury.
+- `docs/hackathon-brief.md` enthält das Hackathon-Briefing und die Startanweisungen der Starter.
 - `starter/first_run.py` ist der Browser-Checkpoint; `starter/openai_first_run.py` der Desktop-Starter.
 - `starter/openai_first_run.py` ist die maßgebliche Docker-/Cua-Linux-Grundlage.
   Manueller interaktiver Viewer, Watch-only-Replay und Agentenmodus sind verschieden.
