@@ -50,7 +50,7 @@ Alles darf umgebaut werden.
 
 ## Starten
 
-```powershell
+```sh
 cd web
 npm install
 npm run dev
@@ -63,14 +63,55 @@ Dateien aus `contracts/examples/` ausliefert. Beispiele: eine Vite-Middleware od
 `VITE_MOCK=1` mit statischen Imports. Mock-Daten im UI sichtbar als Beispieldaten
 kennzeichnen (docs/07, M2).
 
-**Mit echtem Backend** (Docker, Cua Spaces und `GEMINI_API_KEY` nötig):
+### Arbeitsumgebung: nativ auf Linux, ohne Docker
 
-```powershell
-uv run python -m copilot
+Das Dashboard wird **nativ auf Linux** entwickelt. Für `web/` braucht es nur
+Node.js (≥ 20) und npm, **kein Docker** und keinen Cua-Container. Bis zur nativen
+Backend-Betriebsart läuft alles im **Mock-Modus** gegen `contracts/examples/`.
+
+**Echtes Backend nativ** (`COPILOT_DESKTOP=native`, siehe
+[docs/01-architektur.md](docs/01-architektur.md#betriebsarten-docker-und-nativ)):
+Die Betriebsart ist dokumentiert, aber **noch nicht implementiert**. Die
+Backend-Session meldet, sobald sie auf `feat/backend-mvp` bereitsteht. Dann gilt
+auf einem Linux-Rechner mit X11-Sitzung (kein Wayland), Python 3, `uv`, `xdotool`
+und `GEMINI_API_KEY` in der Root-`.env`:
+
+```sh
+COPILOT_DESKTOP=native uv run python -m copilot
 ```
 
-Der Befehl öffnet den Viewer und den Dashboard-Link. Gebaute Dateien aus
-`web/dist/` liefert das Backend unter `http://127.0.0.1:8790/` selbst aus.
+Die native Betriebsart zeichnet die eigene X11-Sitzung erst nach ausdrücklichem
+Start auf, sichtbar und pausierbar (AC-13). Nur synthetische Daten verwenden.
+
+Die Docker-Variante (`uv run python -m copilot`, mit Docker und Cua Spaces) bleibt
+für Windows-Hosts und die Demo. In beiden Fällen liefert das Backend gebaute
+Dateien aus `web/dist/` unter `http://127.0.0.1:8790/` selbst aus.
+
+## Git-Ablauf (so entstehen keine Merge-Konflikte)
+
+Beide Branches starten vom selben Commit. Git meldet nur dann einen Konflikt, wenn
+beide Seiten dieselbe Datei ändern. Deshalb gilt:
+
+1. **Branch:** Die Dashboard-Person arbeitet auf `feat/dashboard`, die Backend-Session
+   auf `feat/backend-mvp`. Jede Seite pusht nur auf ihren eigenen Branch, kein Force-Push.
+2. **Nur `web/` ändern.** Auch keine Root-Dateien: `.gitignore`, `README.md`,
+   `AGENTS.md`, `pyproject.toml`, `uv.lock`, `HANDOFF-web.md` bleiben unberührt.
+   Eigene Ignore-Regeln gehören in `web/.gitignore`. `node_modules/` und `web/dist/`
+   sind bereits ignoriert; `web/dist/` nicht committen.
+3. **Keine Operationen über das ganze Repo:** kein Formatter oder Linter über alle
+   Dateien, keine neue `.gitattributes`, keine Zeilenend-Umstellung, kein Verschieben
+   oder Umbenennen außerhalb von `web/`.
+4. **Vertrag:** `contracts/` gehört der Backend-Session. Typen nach `web/` kopieren
+   oder importieren, aber nicht in `contracts/` ändern. Wünsche als Issue oder im
+   PR-Text beschreiben. Der Vertrag wird in v1 nur ergänzt, nicht umbenannt;
+   Änderungen werden angekündigt.
+5. **Neuen Vertragsstand holen:** `git fetch` und dann `git merge origin/feat/backend-mvp`
+   (oder `origin/main`) in `feat/dashboard`. Das ist konfliktfrei, solange Regel 2 gilt.
+6. **Integration:** Beide Seiten öffnen je einen PR nach `main`. Die Reihenfolge ist egal.
+   Die Backend-Session ändert umgekehrt nichts in `web/`, auch nicht `vite.config.ts`
+   oder `package.json`; einen geänderten Backend-Port meldet sie stattdessen.
+7. **Falls doch ein Konflikt auftaucht:** nicht selbst in fremden Dateien auflösen,
+   sondern melden. Er bedeutet, dass eine Seite die Grenze verlassen hat.
 
 ## Was das Dashboard können muss (aus docs/05 und M2)
 
