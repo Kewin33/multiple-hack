@@ -229,3 +229,109 @@ nutzt das vorhandene lokale Gedächtnis. Dort werden keine neuen
 Bildschirmaufnahmen erstellt. Bei Chrome unter chrome://accessibility
 Native accessibility API support, Web accessibility und Text metrics
 aktivieren oder Chrome mit --force-renderer-accessibility starten.
+
+## Nativer Betrieb unter Linux (X11)
+
+Der Copilot läuft unter Linux standardmäßig nativ auf dem eigenen X11-Desktop,
+ohne Docker. Details zu den Betriebsarten: [01-architektur.md](01-architektur.md#betriebsarten-docker-und-nativ).
+
+Voraussetzungen:
+
+- X11-Sitzung (kein Wayland), `DISPLAY` gesetzt (`echo $XDG_SESSION_TYPE` → `x11`)
+- [uv](https://docs.astral.sh/uv/) und Python ≥ 3.10
+- Systempakete: `xdotool` (Pflicht, sonst bricht der Start ab), `tesseract-ocr` (Bildschirmgedächtnis), ImageMagick
+  (`import` für Screenshots), `x11-utils` (`xdpyinfo`), `libxi6`
+
+  ```sh
+  sudo apt install -y xdotool imagemagick x11-utils libxi6 tesseract-ocr tesseract-ocr-eng python3-gi gir1.2-atspi-2.0 gir1.2-gtk-3.0 at-spi2-core
+  ```
+
+- Chromium oder Google Chrome (gesucht in dieser Reihenfolge: `chromium`,
+  `chromium-browser`, `google-chrome`)
+- Optional: `cua` CLI für den Accessibility-Baum; ohne `cua` fehlen nur Feld- und Knopfnamen
+- `.env` im Projektwurzelverzeichnis mit `OPENAI_API_KEY` oder
+  `GEMINI_API_KEY` plus `COPILOT_MODEL_PROVIDER=gemini`
+- Dashboard: das Backend liefert `web/dist/` aus; fehlt der Ordner, vorher
+  `cd web && npm install && npm run build` (Node.js ≥ 20)
+
+Starten (Backend **und** Electron-Oberfläche mit Punkt, Tray-Symbol, Spotlight und Konsole):
+
+```sh
+scripts/start-native.sh
+```
+
+Der Copilot besteht aus zwei Prozessen. `python -m copilot` startet nur das
+Backend; Punkt unten rechts, Tray-Symbol, Spotlight und die „Marble Console“
+kommen aus der Electron-Shell `web/desktop.cjs`, die mit der Anmelde-URL des
+Backends (`MARBLE_AUTH_URL`) gestartet werden muss. Das Skript erledigt beides,
+lädt bei Bedarf das lokale MiniLM-Modell und nutzt das Electron-Binary aus
+`web/node_modules` direkt, Node.js ist dafür nicht nötig. Beenden über „Quit“
+im Tray-Menü oder Strg+C; dann stoppt auch das Backend. Logs: `out/backend.log`,
+`out/electron.log`.
+
+Manuell (zwei Terminals):
+
+```sh
+COPILOT_DESKTOP=native uv run python -m copilot --no-open --background
+# die ausgegebene URL http://127.0.0.1:8790/api/v1/auth?code=... einsetzen:
+MARBLE_AUTH_URL='<auth-URL>' web/node_modules/electron/dist/electron web/desktop.cjs
+```
+
+Dashboard: <http://127.0.0.1:8790/>. Der Demo-Server läuft auf `127.0.0.1:8080`
+(bei belegtem Port ein freier Loopback-Port). Optionen von `python -m copilot`:
+`--no-open`, `--scenario a|b`, `--background` (Stopp über die Datei `out/STOP`).
+
+### Bildschirmgedächtnis und Autocomplete: Ablauf und Wartezeiten
+
+1. Nach jeder Eingabe (Klick, Taste, Scrollen, Fokuswechsel) wartet der Recorder
+   0,7 s und nimmt einen Screenshot auf. Ohne Eingabe entsteht kein neuer Screenshot.
+2. Der Indexer nimmt immer den neuesten noch nicht indexierten Screenshot, liest
+   den Text per Tesseract-OCR (auf der Referenzmaschine ca. 2–4 s pro Bild) und
+   speichert jede Zeile mit MiniLM-Vektor in `out/copilot.sqlite` (Tabelle
+   `screen_vectors`, höchstens 5000 Zeilen je Display).
+3. Ab dann ist der Text im gesamten Display verfügbar: in LibreOffice, anderen
+   Browser-Tabs und weiteren AT-SPI-Textfeldern. Nach mindestens drei Zeichen und
+   1,5 s Tipp-Pause erscheint eine graue Ergänzung. Tab zweimal übernimmt, Esc verwirft.
+
+Faustregel: **ca. 3–6 s nach der letzten Eingabe auf der Seite** ist ihr sichtbarer
+Text abfragbar. Hinweise:
+
+- Indexiert wird nur sichtbarer Text. Nach dem Laden einer Seite einmal klicken
+  oder scrollen, damit der fertig gerenderte Zustand aufgenommen wird; für
+  längere Seiten weiterscrollen.
+- Vorschläge setzen voraus, dass das Getippte wörtlich in einer gespeicherten
+  Zeile vorkommt (oder dass eine Zeile der Form „Label: Wert“ zur Eingabe passt).
+- Zeilen mit Passwörtern, Tokens, langen Kennungen, langen Ziffernfolgen oder
+  URLs mit Parametern werden verworfen. Pausierte Aufnahme oder laufender
+  Executor stoppen Indexierung und Vorschläge.
+- LibreOffice Writer funktioniert über AT-SPI (Paket `libreoffice-gtk3`).
+- Textfelder in Chrome oder Chromium liefern AT-SPI nur mit Barrierefreiheit:
+  Chrome mit `--force-renderer-accessibility` starten oder unter
+  `chrome://accessibility` „Native accessibility API support“ und „Web
+  accessibility“ aktivieren. Für das reine Lesen einer Seite (OCR) ist das nicht nötig.
+- In der Marble Console unter **Memory** stehen die gespeicherten Zeilen (mit Suche) und die letzten Screenshots mit Status „Indexed“/„Waiting“ samt Vorschau. API: `/api/v1/memory?q=…`, Kurzstatus unter `/api/v1/status` (Feld `semantic`).
+
+### Entwicklungs- und Referenzsystem
+
+Entwickelt und getestet auf (nur zur Orientierung, keine Mindestanforderung):
+
+| | |
+|---|---|
+| Betriebssystem | Ubuntu 24.04.5 LTS, Kernel 6.8.0, XFCE auf X11 |
+| Umgebung | KVM-VM, Zugriff per xrdp (Remote-Desktop) |
+| CPU | 4 vCPUs, Intel Xeon (Skylake) |
+| RAM | 7,7 GiB |
+| Speicher | 232 GB virtuelle Disk (ca. 24 GB belegt) |
+| Bildschirm | 1512 × 950 Pixel |
+| Software | Python 3.12.3, uv 0.13, Electron 39.8, Google Chrome 159, Tesseract 5.3.4, LibreOffice 24.2 |
+
+Bei 4 vCPUs und weniger als 8 GB RAM laufen OCR, Electron und Chrome spürbar
+parallel; die OCR-Zeiten oben stammen von diesem System unter Last.
+
+**Datenschutz:** Nativ zeichnet der Copilot echte Maus- und Tastatureingaben sowie
+Screenshots des eigenen Bildschirms auf und sendet Screenshots an das konfigurierte
+Modell (OpenAI oder Gemini). Die Aufnahme läuft nur, solange der Prozess läuft, und
+ist im Dashboard pausier- und stoppbar. Vorher private Fenster schließen und nur
+synthetische Daten verwenden. Für einen abgeschotteten Wegwerf-Desktop stattdessen
+`COPILOT_DESKTOP=docker` nutzen (der Nutzer muss dazu in der Gruppe `docker` sein).
+
