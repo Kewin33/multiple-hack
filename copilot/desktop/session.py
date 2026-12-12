@@ -20,7 +20,9 @@ import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-IMAGE = "ghcr.io/trycua/linux@sha256:a54f40c5d5153d7d93b401081282d0aadc143bfb4352ea4efe65a3b135a0ae01"
+PINNED_IMAGE = "ghcr.io/trycua/linux@sha256:a54f40c5d5153d7d93b401081282d0aadc143bfb4352ea4efe65a3b135a0ae01"
+# docker/Dockerfile derives from the pinned image and adds a native editor (AC-09); opt in explicitly
+IMAGE = os.environ.get("COPILOT_IMAGE") or PINNED_IMAGE
 RESOLUTION = (1200, 750)
 
 
@@ -168,6 +170,22 @@ class DesktopSession:
             return json.loads(self.guest("cua", "do", "--no-record", *args, timeout=30))
         except (subprocess.CalledProcessError, ValueError):
             return {}
+
+    def window_id(self, title_part: str) -> str | None:
+        """Cua window target for a title fragment, without changing focus."""
+        try:
+            out = self.guest("cua", "do", "--no-record", "window", "ls", timeout=30)
+        except subprocess.CalledProcessError:
+            return None
+        for line in out.splitlines():
+            parts = line.split()
+            if parts and parts[0].startswith("target-") and title_part.lower() in line.lower():
+                return parts[0]
+        return None
+
+    def a11y_tree_for(self, title_part: str) -> dict:
+        wid = self.window_id(title_part)
+        return self.a11y_tree(wid) if wid else {}
 
     def windows(self) -> list[dict]:
         try:

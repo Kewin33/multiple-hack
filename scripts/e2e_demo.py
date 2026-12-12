@@ -166,6 +166,66 @@ def demo_a(core, api, h, results):
     results["A_agent_not_counted"] = agent_human == 0
 
 
+def demo_edges(core, api, h, results):
+    """AC-02/05/14 on top of an active Demo-A workflow."""
+    log("Randfälle Demo A")
+    approve = lambda prop, key=None: api.post(f"/api/v1/proposals/{prop['id']}/approve", {
+        "expected_revision": prop["revision"], "workflow_version": prop["version"],
+        "preview_hash": prop["preview_hash"], "idempotency_key": key or uuid.uuid4().hex})
+    # AC-14: open A-105, then start typing in the CRM right away -> the hint must wait
+    m = next(x for x in SEED["intake_messages"] if x["id"] == "A-105")
+    h.click_el("Anfrageeingang", m["subject"], "link")
+    h.pause(1)
+    h.click_el("CRM", "Name", "text")
+    for ch in m["sender"]:
+        h.type(ch)  # slow typing keeps the person active
+    p = wait(lambda: core.store.one("SELECT * FROM proposals WHERE record_key='A-105'"), 120, "Vorschlag A-105")
+    st = core.store.one("SELECT notification, held_reason FROM proposals WHERE id=?", (p["id"],))
+    held_while_typing = st["notification"] == "held"
+    log("  A-105 während des Tippens:", dict(st))
+    # the person clears the field and returns to the inbox: task boundary
+    h._x("key ctrl+a BackSpace")
+    h.click_el("Anfrageeingang", m["subject"], "link")
+    p = wait(lambda: core.store.one("SELECT * FROM proposals WHERE id=? AND notification='notified'", (p["id"],)), 60,
+             "Hinweis A-105")
+    time.sleep(3)
+    n = core.store.one("SELECT COUNT(*) c FROM ui_events WHERE type='proposal.notified' AND resource_id=?", (p["id"],))["c"]
+    reasons = [json.loads(r["payload"])["reason"] for r in core.store.q(
+        "SELECT payload FROM ui_events WHERE type='proposal.held' AND resource_id=?", (p["id"],))]
+    results["AC14"] = {"held_while_typing": held_while_typing, "held_reasons": reasons, "notified_count": n}
+    log("  AC-14:", results["AC14"])
+    # reject -> no run, no second proposal for A-105
+    s, r = api.post(f"/api/v1/proposals/{p['id']}/dismiss", {"kind": "reject", "reason": "Test"})
+    h.pause(12)
+    again = core.store.one("SELECT COUNT(*) c FROM proposals WHERE record_key='A-105' AND status='pending'")["c"]
+    runs = core.store.one("SELECT COUNT(*) c FROM runs r JOIN approvals a ON a.id=r.approval_id WHERE a.proposal_id=?",
+                          (p["id"],))["c"]
+    results["reject"] = {"status": s, "new_pending": again, "runs": runs}
+    log("  Ablehnung:", results["reject"])
+    # A-106 without company -> explicitly incomplete preview, field stays empty
+    m = next(x for x in SEED["intake_messages"] if x["id"] == "A-106")
+    h.click_el("Anfrageeingang", m["subject"], "link")
+    p = wait(lambda: core.store.one("SELECT * FROM proposals WHERE record_key='A-106' AND notification='notified'"), 180,
+             "Vorschlag A-106")
+    prop = api.get(f"/api/v1/proposals/{p['id']}")
+    results["A106"] = {"params": prop["parameters"], "missing": prop["missing"]}
+    log("  A-106:", results["A106"])
+    # human intervention during the run -> paused, no blind continuation
+    before = core.desktop.harness("/__harness/state")
+    s1, r1 = approve(prop)
+    for _ in range(40):
+        if core.store.one("SELECT 1 FROM run_steps WHERE run_id=? AND status='input_sent'", (r1["run_id"],)):
+            break
+        time.sleep(0.25)
+    h._x("mousemove 300 600 click 1")  # the person clicks elsewhere mid-run
+    run = wait(lambda: (lambda r: r if r["status"] not in ("queued", "running", "verifying") else None)(
+        api.get(f"/api/v1/runs/{r1['run_id']}")), 120, "Lauf A-106", step=1)
+    after = core.desktop.harness("/__harness/state")
+    results["intervention"] = {"status": run["status"], "error": run.get("error"),
+                               "drafts_added": len(after["crm_drafts"]) - len(before["crm_drafts"])}
+    log("  Eingriff:", results["intervention"])
+
+
 def demo_b(core, api, h, results):
     log("Demo B: Support Desk")
     core.open_scenario("b")
@@ -219,7 +279,7 @@ def demo_b(core, api, h, results):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", choices=["a", "b"])
+    ap.add_argument("--only", choices=["a", "b", "edges"])
     a = ap.parse_args()
     core = Core()
     results = {}
@@ -237,8 +297,10 @@ def main():
         time.sleep(3)
         api = Api(core)
         h = Human(core.desktop)
-        if a.only in (None, "a"):
+        if a.only in (None, "a", "edges"):
             demo_a(core, api, h, results)
+        if a.only in (None, "edges"):
+            demo_edges(core, api, h, results)
         if a.only in (None, "b"):
             demo_b(core, api, h, results)
     except Exception as e:

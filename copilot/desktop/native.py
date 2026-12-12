@@ -176,6 +176,21 @@ class NativeDesktop:
         except (RuntimeError, subprocess.CalledProcessError, ValueError):
             return {}
 
+    def window_id(self, title_part: str) -> str | None:
+        try:
+            out = self._cua("window", "ls")
+        except (RuntimeError, subprocess.CalledProcessError):
+            return None
+        for line in out.splitlines():
+            parts = line.split()
+            if parts and parts[0].startswith("target-") and title_part.lower() in line.lower():
+                return parts[0]
+        return None
+
+    def a11y_tree_for(self, title_part: str) -> dict:
+        wid = self.window_id(title_part)
+        return self.a11y_tree(wid) if wid else {}
+
     def windows(self) -> list[dict]:
         out = subprocess.run(["sh", "-c", "wmctrl -l 2>/dev/null || true"], capture_output=True, text=True).stdout
         return [{"title": l.split(None, 3)[-1]} for l in out.splitlines() if l.strip()]

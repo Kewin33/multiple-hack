@@ -9,7 +9,7 @@ import time
 from copilot.storage.db import Store, dumps, new_id, now_iso, row
 
 STEP_OPS = {"focus_window", "click", "type_text", "select_option", "key", "verify"}
-PARAM_RE = re.compile(r"\{([a-zA-Z_][a-zA-Z0-9_]*)\}")
+PARAM_RE = re.compile(r"\{([^{}\s\"][^{}\"]{0,60})\}")  # any placeholder name, incl. "Ticket-ID"
 
 
 def executor_check(steps: list, parameters: list) -> tuple[bool, str]:

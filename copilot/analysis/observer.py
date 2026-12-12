@@ -36,7 +36,8 @@ Regeln:
   focus_window{window} | click{window,target{role,name}} | type_text{window,target{role,name},text} |
   select_option{window,target{role,name}} | key{keys} | verify{window,expect_text}
   window = eindeutiger Teil des Fenstertitels (z. B. "CRM", "Support Desk"). target.name = Accessibility-Name aus der
-  Aktionskette (z. B. "Name", "Firma", "Entwurf speichern", "Technik"). Variable Werte als {parameter} schreiben.
+  Aktionskette (z. B. "Name", "Firma", "Entwurf speichern", "Technik"). Variable Werte als {parameter} schreiben; Parameternamen nur
+  aus Kleinbuchstaben, Ziffern und Unterstrich (z. B. {name}, {ticket_id}, {category}).
   Parameter mit source "screen" stammen wörtlich aus der sichtbaren Quelle; source "rule" wird per Regel abgeleitet.
   Das Öffnen des Quelldatensatzes gehört NICHT zu den Schritten (der Vorschlag gilt für den gerade geöffneten
   Datensatz). Ende immer mit verify auf die sichtbare Bestätigung.
@@ -116,6 +117,7 @@ class Observer:
         self.busy = False
         self.status_text = "wartet auf Aktionen"
         self.lock = threading.Lock()
+        self._followups = 0
 
     def start(self, session_id: str):
         self.session_id = session_id
@@ -147,12 +149,30 @@ class Observer:
         oldest = time.time() - acts[0]["t"]
         return (boundary and idle > 1.5) or idle > 6 or oldest > self.settings.analysis_max_wait_s
 
+    def _unassigned_episodes(self) -> int:
+        r = self.store.one("SELECT COUNT(*) c FROM episodes WHERE session_id=? AND origin='human' AND complete=1 "
+                           "AND workflow_id IS NULL", (self.session_id,))
+        return r["c"] if r else 0
+
+    def _hint(self) -> str:
+        n = self._unassigned_episodes()
+        if n >= 2:
+            return (f"HINWEIS DES BACKENDS: {n} abgeschlossene menschliche Episoden sind noch keinem Workflow "
+                    "zugeordnet. Prüfe, ob sie denselben Ablauf zeigen, und beschreibe ihn dann mit propose_workflow "
+                    "(episode_ids angeben).")
+        return ""
+
     def _loop(self):
         while not self.stop_flag.is_set():
             try:
                 acts = self._pending()
                 if self._should_run(acts):
                     self.analyze(acts)
+                elif (not acts and not self.paused and self.gemini.client and self._hint()
+                      and self._followups < 2 and time.time() - self.last_call > self.settings.analysis_min_interval_s):
+                    # deterministic follow-up: episodes exist but no workflow was proposed yet
+                    self._followups += 1
+                    self.analyze([])
             except Exception as e:
                 self.status_text = f"Fehler: {e}"
             time.sleep(1.0)
@@ -193,7 +213,8 @@ class Observer:
             parts = [
                 "GEDÄCHTNIS:\n" + self.memory.prompt_summary(),
                 "FRÜHERE AKTIONEN (bereits analysiert, Kontext):\n" + ("\n".join(map(self.describe, earlier)) or "(keine)"),
-                "NEUE AKTIONEN:\n" + "\n".join(map(self.describe, acts)),
+                "NEUE AKTIONEN:\n" + ("\n".join(map(self.describe, acts)) or "(keine neuen Aktionen)"),
+                self._hint(),
                 f"Aktuelles Fenster: '{self.capture.current_title}'. Mindestzahl menschlicher Episoden für aktive "
                 f"Workflows: {self.settings.min_human_episodes}.",
             ]
@@ -216,7 +237,9 @@ class Observer:
                 status, err = "failed", str(e)[:300]
             results = []
             if status == "ok":
-                self.last_seq = acts[-1]["seq"]
+                if acts:
+                    self.last_seq = acts[-1]["seq"]
+                    self._followups = 0
                 self.sent_frames.update(frames)
                 for c in calls:
                     results.append(self.handle(call_id, c))
@@ -330,10 +353,15 @@ class Observer:
         return {"status": "accepted", "question_id": qid}
 
     def _t_suggest_execution(self, a):
-        tree = self.desktop.a11y_tree()  # the focused window = currently opened record
+        # read the source window without focusing it: the person may already be elsewhere,
+        # in which case the gate holds the proposal instead of rejecting it
+        want = (a.get("source_window") or "").strip()
+        tree = self.desktop.a11y_tree_for(want) if want else {}
+        if not tree:
+            tree = self.desktop.a11y_tree()
         src_title = a11y.window_name(tree) or self.capture.current_title
-        if a.get("source_window") and a["source_window"].lower() not in (src_title or "").lower():
-            return {"status": "context_mismatch", "detail": f"fokussiert ist '{src_title}'"}
+        if want and want.lower() not in (src_title or "").lower():
+            return {"status": "context_mismatch", "detail": f"Quellfenster '{want}' nicht gefunden (gesehen: '{src_title}')"}
         text = a11y.visible_text(tree, limit=20000) + " " + src_title
         if a["record_key"] not in text:
             return {"status": "context_mismatch", "detail": f"{a['record_key']} nicht sichtbar"}

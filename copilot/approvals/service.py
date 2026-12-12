@@ -218,8 +218,9 @@ class Gate:
                                     (time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - 10)),))
         if recent_gap:
             return "uncertain_boundary"
-        last = self.store.q("SELECT kind, target, origin FROM actions WHERE origin='human' AND kind IN "
-                            "('click','type_text','key') ORDER BY seq DESC LIMIT 1")
+        last = self.store.q("SELECT kind, target, origin FROM actions WHERE session_id=? AND origin='human' AND kind IN "
+                            "('click','type_text','key') ORDER BY seq DESC LIMIT 1",
+                            (getattr(self.capture, "session_id", None),))
         if last:
             a = row(last[0])
             tgt = a.get("target") or {}

@@ -23,6 +23,7 @@ SOURCE = "Anfrageeingang – A-104 | Jonas Weber | Weber Feinmechanik | A-104"
 class FakeCapture:
     last_human_input = 0.0
     last_unknown_input = 0.0
+    session_id = "s"
 
 
 class Base(unittest.TestCase):
@@ -133,6 +134,13 @@ class GateTests(Base):
         pid, _ = self.propose()
         self.gate.tick()
         self.assertEqual(self.state(pid)["held_reason"], "mid_episode")
+
+    def test_other_sessions_do_not_count(self):
+        self.store.x("INSERT INTO actions(id,session_id,seq,t,origin,kind,target,text) VALUES(?,?,?,?,?,?,?,?)",
+                     ("old", "older-session", 99, time.time() - 3600, "human", "type_text", "{}", "Ilka"))
+        pid, _ = self.propose()
+        self.gate.tick()
+        self.assertEqual(self.state(pid)["notification"], "notified")
 
     def test_only_one_hint_visible(self):
         p1, _ = self.propose()
