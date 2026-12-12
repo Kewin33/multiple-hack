@@ -202,8 +202,9 @@ def build_app(core) -> FastAPI:
         return {"status": "cancel_requested"}
 
     @app.get("/api/v1/analysis")
-    def analysis():
-        return {"items": [row(a) for a in store.q("SELECT * FROM analysis_calls ORDER BY started_at DESC LIMIT 30")]}
+    def analysis(all: int = 0):
+        sql = "SELECT * FROM analysis_calls " + ("" if all else "WHERE session_id=? ") + "ORDER BY started_at DESC LIMIT 30"
+        return {"items": [row(a) for a in store.q(sql, () if all else (core.session_id,))]}
 
     # -- demo control (harness side, not part of learned workflows)
     @app.post("/api/v1/demo/{action}")
@@ -253,6 +254,11 @@ def build_app(core) -> FastAPI:
 
     @app.get("/{path:path}")
     def spa(path: str):
+        f = (WEB / path).resolve()
+        if path and f.is_file() and WEB.resolve() in f.parents:
+            return FileResponse(f)  # real files from web/dist (logo, fonts), not the SPA fallback
+        if "." in path.rsplit("/", 1)[-1]:
+            err(404, "unknown")
         idx = WEB / "index.html"
         if idx.exists():
             return FileResponse(idx)

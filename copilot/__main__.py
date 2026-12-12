@@ -20,6 +20,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--no-open", action="store_true", help="do not open viewer/dashboard in the browser")
     p.add_argument("--scenario", choices=["a", "b"], default="a")
+    p.add_argument("--background", action="store_true", help="no Enter prompt; stop by creating out/STOP")
     a = p.parse_args()
     if sys.platform == "win32":
         sys.stdout.reconfigure(encoding="utf-8")
@@ -40,7 +41,7 @@ def main():
     stop_file = core.settings.data_dir / "STOP"
     stop_file.unlink(missing_ok=True)
     try:
-        if sys.stdin and sys.stdin.isatty():
+        if not a.background and sys.stdin and sys.stdin.isatty():
             input("Enter beendet die Sitzung (Gedächtnis bleibt erhalten).\n")
         else:  # background: stop by creating out/STOP
             print(f"Beenden: Datei {stop_file} anlegen.", flush=True)
