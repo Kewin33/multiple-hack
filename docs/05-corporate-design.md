@@ -148,3 +148,58 @@ sichtbar unterscheiden. Reset-/Prüfaktionen sind nicht Teil des erlernten Workf
   nachvollziehbar wechseln; Hotkeys dürfen nicht versehentlich den Host bedienen.
 - UI-Abnahme umfasst echte Belege, Rückfragen, verständliche Vorschau, Speicherung,
   Ablehnung und Unterbrechung — nicht nur einen schönen Screenshot.
+
+### Rückgängig per Tastatur
+
+Strg+Umschalt+Z verwirft einen angezeigten Vorschlag für den Datensatz oder
+fordert den Abbruch eines aktiven Laufs an. In CRM und Support Desk gibt es
+dafür keine zusätzliche Schaltfläche. Nach einem vom Agenten ausgelösten
+Speichern kann die Person auf der Bestätigungsseite den letzten Entwurf
+entfernen bzw. die vorherige Ticketkategorie wiederherstellen. Die Demo-App
+gleicht die auslösende Eingabe mit der Zuordnung des Recorders ab. Manuelle
+und nicht zuordenbare Eingaben bleiben unverändert. Erneutes Speichern in
+derselben App, Neustart und Reset machen die vorherige Rücknahme ungültig.
+
+### Getrennte Vorschlagszeiten
+
+Unter Preferences → General werden die Wartezeiten für Workflows und
+Textvervollständigung getrennt gespeichert. Die beiden Schalter „Continuously record and suggest“ und „Autocomplete suggestions“ liegen in
+der Konsole unter Preferences → General und wirken direkt nach Bestätigung
+durch das Backend. Die globale Pause und aktive Läufe unterdrücken Inline-Vorschläge.
+
+Erste Umsetzung für die Testseiten im Browser. Nach mindestens drei Zeichen
+wird die längste passende Wortfolge vor dem Feldende mit sichtbarem Text aus Fenstern desselben
+Ursprungs gesucht. Beispiel im CRM bei sichtbarer Anfrage A-101 im Posteingang
+und aktiver Vervollständigung im Feld Firma „Nord“ schreiben und warten.
+Tab zweimal übernimmt die graue Ergänzung, Esc verwirft sie. Strg+Umschalt+Z
+entfernt eine unveränderte Ergänzung im selben Feld. Keine dauerhafte
+Indexierung, OCR oder semantische Vektorsuche in dieser Ausbaustufe.
+
+### Spotlight und Tastenkürzel
+
+Ein Klick auf den Punkt oder Alt+Umschalt+Leertaste öffnet Spotlight.
+Doppelklick öffnet die Konsole. Manuelle Aufgaben bleiben bei pausierter
+Aufzeichnung verfügbar. Unter Preferences → Shortcuts werden Tastenkürzel
+geändert. Escape bleibt als zusätzliche Abbruchtaste aktiv.
+Gelb signalisiert ausstehende Freigabe, Grün pulsiert nach Erfolg.
+
+Spotlight öffnet die Eingabe mit 490 × 64 Pixeln am unteren rechten
+Bildschirmrand. Erst nach dem Absenden wächst das Fenster nach oben.
+„Recognized workflows“ zeigt erkannte Abläufe mit Status, abgeschlossenen
+Beispielen und aufklappbaren Schritten unabhängig von offenen Vorschlägen.
+
+### Workflow-Hinweis und lokale Textvorschau
+
+Bei einem benachrichtigungsbereiten Vorschlag leuchtet der Punkt bernsteinfarben.
+„Automate this workflow?“ führt über „Review steps“ zur Prüfung in der Konsole.
+Die Freigabe bleibt separat. „Hide“ blendet den Hinweis aus.
+Native X11-Textfelder mit AT-SPI erhalten eine graue Vorschau am Textende.
+Tab zweimal übernimmt, Escape verwirft und Strg+Umschalt+Z entfernt die
+unveränderte Ergänzung innerhalb von 30 Sekunden. Die Kürzel sind anpassbar.
+Die Testseiten verwenden weiterhin ihre eigene Inline-Darstellung.
+
+„Restart“ erzeugt Konsole und Punkt im laufenden Electron-Prozess neu.
+Erst nach erfolgreichem Laden und Statusprüfung werden die alten Fenster
+geschlossen. Die getrennte Backend-Sitzung und ihre Aufzeichnung bleiben
+erhalten. Im CRM hat der sichtbare Text Vorrang. Bleibt der Inline-Hinweis
+aus, kann die native Suche nach einer kurzen Wartezeit einspringen.

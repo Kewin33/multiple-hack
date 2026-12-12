@@ -218,3 +218,45 @@ Native Linux-Hinweise dürfen nur eine Proposal-ID als Meldung ausgeben; sie erh
 keine Approval-Berechtigung. Verbindliche Freigabe erfolgt im Host-Dashboard.
 Der Hinweisweg und die Rückkehr zum Dashboard müssen im Viewer getestet werden;
 ein Dashboard-Banner bleibt bei fehlender Gast-Benachrichtigungsintegration verfügbar.
+
+## Implementiert · Getrennte Vorschlagszeiten
+
+`GET /api/v1/status` liefert unter `suggestions` die Einstellungen.
+`POST /api/v1/settings/suggestions` übernimmt mit Sitzung und CSRF-Header eine
+nichtleere Teilmenge dieser Felder und liefert die vollständigen Einstellungen.
+
+| Feld | Standard | Wirkung |
+|---|---|---|
+| `workflow_idle_s` | 1,5 | Mindestpause seit der letzten menschlichen Eingabe vor einem Workflow-Hinweis |
+| `autocomplete_idle_s` | 1,5 | Wartezeit nach Texteingabe vor einem Inline-Vorschlag |
+| `autocomplete_enabled` | true | Inline-Vorschläge unabhängig von der Workflow-Erkennung aktivieren |
+
+Zeiten in Sekunden von 0,1 bis 3600 in Zehntelschritten. Ungültige Eingaben
+ergeben HTTP 422. Die Werte bleiben in SQLite unter `meta.suggestions` erhalten.
+`suggestions.changed` signalisiert Änderungen per SSE. Die globale Pause
+unterdrückt beide Hinweisarten, ohne die Einstellungen zu überschreiben.
+Der bisherige lokale Electron-Timer entfällt. Bestehende lokale Zeitwerte
+werden nicht automatisch in den gemeinsamen Backend-Wert übernommen.
+
+### Spotlight
+
+GET /api/v1/tasks liefert die letzten 100 Aufgaben in absteigender Reihenfolge.
+POST /api/v1/tasks nutzt Sitzung und CSRF-Schutz. Mit action=plan und prompt
+entsteht eine neue ID. Eine Änderung ersetzt die bisherige Freigabe.
+Nur action=run mit aktueller ID startet geprüfte Schritte. Ausnahme ist der
+einzelne Taschenrechnerstart. action=cancel stoppt weitere Schritte.
+Ein erneutes run nach einem Fehler setzt beim fehlgeschlagenen Schritt an.
+Zustände sind thinking, review, running, done, error und cancelled.
+In SQLite bleiben Eingaben, Schritte, Ergebnisse und Fehler lokal erhalten.
+Keine vertraulichen Daten eingeben. Freitext wird vom konfigurierten Modell
+verarbeitet. Der Filter erkennt nur gängige Geheimnisformate.
+
+POST /api/v1/autocomplete/request erhöht bei aktiver Vervollständigung den
+Auslösezähler für das fokussierte Testfeld. Die optionale Einstellung shortcuts
+enthält spotlight, preview, accept, undo und stop. Die Testseiten lesen
+Tastenkürzel und Zähler über /autocomplete/settings.
+
+GET /api/v1/status enthält bei aktivem Bildschirmgedächtnis semantic mit
+lines (Zahl der gespeicherten Passagen), state (Indexzustand) und adapter
+(Desktop-Anbindung). Die Suche erfolgt lokal zwischen Hilfsprozess und
+Backend über anonyme Pipes. Die HTTP-API liefert keine OCR-Passagen aus.

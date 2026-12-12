@@ -115,6 +115,7 @@ class DesktopSession:
     def _start_demo_server(self):
         self.guest("sh", "-c", "mkdir -p /opt/copilot/demo_server /opt/copilot/demo_data")
         self._docker("cp", str(ROOT / "guest/demo_server/server.py"), f"{self.box}:/opt/copilot/demo_server/server.py")
+        self._docker("cp", str(ROOT / "guest/demo_server/autocomplete.js"), f"{self.box}:/opt/copilot/demo_server/autocomplete.js")
         self._docker("cp", str(ROOT / "demo_data/seed.json"), f"{self.box}:/opt/copilot/demo_data/seed.json")
         self._docker("exec", "-d", "-e", "DEMO_HARNESS_TOKEN=" + self.harness_token, self.box,
                      "python3", "/opt/copilot/demo_server/server.py")

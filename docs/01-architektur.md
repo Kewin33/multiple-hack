@@ -311,3 +311,44 @@ automatisch die neuen Demos. Der Executor importiert keine Demo-Datenzugriffe.
 Der [Fahrplan](07-meilensteine.md) legt Abhängigkeiten und Abnahmen fest.
 Das erste Tor ist der Linux-Eingabepfad: Viewer-Eingaben müssen am gepinnten
 Cua-Image zuverlässig erfasst und von Agenteneingaben unterschieden werden.
+
+### Manuelle Aufgaben
+
+Das Electron-Fenster für Spotlight nutzt dieselbe authentifizierte Loopback-Sitzung
+wie die Konsole. Der Dienst in copilot/tasks.py plant ohne Bildschirmkontext.
+Er akzeptiert die Befehle aus COMMANDS, mkdir mit einfachem Namen, den Rechner
+und HTTPS-Aufrufe ohne Abfrageparameter. Andere Anfragen gehen zur Planung
+an den konfigurierten Modellclient. Das Ergebnis durchläuft dieselbe Prüfung.
+Spotlight-Modellaufrufe sind vom Langfuse-Export ausgenommen.
+Der Dienst startet Programme mit Argumentlisten ohne Shell. Nativ gilt
+das DISPLAY des Backends, im Docker-Betrieb der Gastbenutzer cua.
+Ein Programmstart bestätigt keine späteren Aktionen innerhalb der Anwendung.
+
+Der Beobachter prüft alle 250 ms auf neue Aktionen. Nach einer Modellantwort
+wartet er mindestens zwei Sekunden. Bei Fokuswechseln, Links und Schaltflächen
+genügen 750 ms Ruhe, sonst drei Sekunden. Die konfigurierbare Wartezeit für
+die Anzeige eines Vorschlags gilt weiterhin. Mehr Modellaufrufe sind möglich.
+Die native X11-Texteingabe nutzt 15 ms Verzögerung pro Zeichen.
+
+### Lokales Bildschirmgedächtnis
+
+ScreenMemory wertet geänderte Bildschirmaufnahmen nach der Erfassung in
+einem Hintergrundthread aus. Auch noch vorhandene Aufnahmen früherer
+Sitzungen desselben Displays können einfließen. Tesseract extrahiert Text
+aus Fenstern und Bildern. MiniLM erzeugt Vektoren für erkannte Textzeilen.
+Die Abfrage vergleicht den Eingabekontext per Kosinusdistanz und priorisiert
+passende Wortfolgen sowie semantisch passende beschriftete Werte.
+Das Verfahren übernimmt vorhandene Textteile. Es erzeugt keine neuen Fakten.
+
+Der lokale X11-Prozess caret.py nutzt AT-SPI und eine GTK-Vorschau.
+Er prüft Fokus, Fenster und Text vor der Übernahme. Bei fehlender direkter
+Einfügefunktion verwendet er xdotool. Passwortfelder und einige bekannte
+Geheimnisformate sind ausgefiltert. OCR kann sensible Inhalte dennoch erfassen.
+Der normale Beobachter kann unabhängig davon Aufnahmen an das konfigurierte
+Modell senden. Nur synthetische Daten für die Demo verwenden.
+
+Bei konfiguriertem separatem Browser-Display läuft ein zweiter Hilfsprozess.
+Er prüft Browseranwendung und Webdokument, überspringt Kennwortfelder
+und sendet nach der Wartezeit maximal 240 Zeichen vor dem Feldende über
+eine Pipe an die lokale Suche. Diese Suchanfragen werden nicht gespeichert.
+Pause und Autocomplete-Schalter gelten für beide Hilfsprozesse.

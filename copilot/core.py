@@ -17,6 +17,8 @@ from copilot.desktop.session import IMAGE, RESOLUTION, DesktopSession
 from copilot.execution.executor import Executor
 from copilot.memory.workflows import Memory
 from copilot.storage.db import Store, dumps, new_id, now_iso
+from copilot.suggestions import SuggestionSettings
+from copilot.semantic import ScreenMemory
 from copilot.telemetry.langfuse_adapter import Telemetry
 
 DEMO_URL = "http://127.0.0.1:8080"
@@ -31,6 +33,7 @@ class Core:
         self.settings.data_dir.mkdir(parents=True, exist_ok=True)
         self.settings.demo_dir.mkdir(parents=True, exist_ok=True)
         self.store = Store(self.settings.db_path)
+        self.suggestions = SuggestionSettings(self.store, self.settings.demo_dir, self.settings.quiet_input_s)
         self.telemetry = Telemetry(self.settings)
         if self.settings.model_provider == "openai":
             from copilot.analysis.openai_client import OpenAIClient
@@ -78,8 +81,11 @@ class Core:
         self.capture.start(self.session_id)
         self.observer = Observer(self.store, self.settings, self.gemini, self.memory, self.approvals, self.desktop,
                                  self.capture)
-        self.gate = Gate(self.store, self.capture, self.approvals, self.settings, notifier=self.notify)
+        self.gate = Gate(self.store, self.capture, self.approvals, self.settings, notifier=self.notify,
+                         suggestions=self.suggestions)
         self.executor = Executor(self.store, self.desktop, self.capture, self.desktop_info)
+        self.semantic = ScreenMemory(self)
+        self.semantic.start()
         self.open_scenario(scenario)
         self.observer.start(self.session_id)
         for fn in (self.gate.loop, self.executor.loop, self._gc_loop):
@@ -99,6 +105,8 @@ class Core:
 
     def stop(self):
         # stop agent actions first, then recording, flush, then our own container
+        if hasattr(self, "semantic"):
+            self.semantic.close()
         if hasattr(self, "executor"):
             self.executor.stop_flag.set()
             self.gate.stop_flag.set()
@@ -125,6 +133,8 @@ class Core:
         self.paused = on
         self.capture.paused = on
         self.observer.paused = on
+        self.suggestions.paused = on
+        self.suggestions.publish()
         if on and self.executor.current:
             self.executor.cancel(self.executor.current)
         self.store.ui_event("capture.status", self.session_id, {"paused": on})
@@ -197,6 +207,8 @@ class Core:
             "telemetry": self.telemetry.status(),
             "storage": {"retained_bytes": store_bytes, "pending_bytes": pend_bytes},
             "paused": self.paused,
+            "suggestions": self.suggestions.values,
+            "semantic": self.semantic.status() if hasattr(self, "semantic") else None,
             "min_human_episodes": self.settings.min_human_episodes,
         }
 

@@ -5,12 +5,12 @@ const {
   Menu,
   screen,
   ipcMain,
-  powerMonitor,
   globalShortcut,
 } = require("electron");
 const path = require("node:path");
 const icon = path.join(__dirname, "public/marble.png");
-let tray,
+let restart,
+  tray,
   panel,
   bubble,
   expanded = false,
@@ -19,13 +19,23 @@ let tray,
   paused = false,
   hint = "",
   label = "",
-  delivered = false,
-  page = "console",
-  delay = 1.5;
+  page = "console";
+let tall = false,
+  taskActive = false,
+  spotlight = false,
+  keys = {},
+  clickTimer;
+function launch() {
+  spotlight = true;
+  expand(true);
+  bubble.show();
+  bubble.focus();
+  shortcuts();
+}
 function position() {
   const { x, y, width, height } = screen.getPrimaryDisplay().workArea;
-  const w = expanded ? 340 : 64,
-    h = expanded ? 156 : 64;
+  const w = spotlight ? 490 : expanded ? 340 : 64,
+    h = spotlight ? (tall ? 436 : 64) : expanded ? 156 : 64;
   bubble.setBounds({
     x: x + width - w - 36,
     y: y + height - h - 36,
@@ -38,14 +48,17 @@ function sync() {
     win.webContents.send("state", {
       paused,
       expanded,
+      spotlight,
+      keys,
       page,
       phase,
       label,
-      activity,
+      activity: hint && phase === "ready" ? "review" : activity,
     });
 }
 let shrink;
 function expand(value) {
+  if (!value) spotlight = false;
   expanded = value;
   clearTimeout(shrink);
   if (value) position();
@@ -53,6 +66,10 @@ function expand(value) {
   sync();
 }
 function control(name) {
+  if (name === "escape" && (spotlight || taskActive)) {
+    bubble.webContents.send("navigate", "stopTask");
+    return;
+  }
   if (name === "hide") {
     expand(false);
     shortcuts();
@@ -61,9 +78,7 @@ function control(name) {
   if (name === "pause" || name === "escape")
     panel.webContents.send("navigate", name);
   if (name === "preview" && !paused) {
-    panel.webContents.send("navigate", "refresh");
-    if (hint) expand(true);
-    else open("console");
+    panel.webContents.send("navigate", "completion");
   }
   shortcuts();
 }
@@ -75,16 +90,25 @@ function bind(key, enabled, callback) {
 }
 function shortcuts() {
   const outside = !BrowserWindow.getFocusedWindow();
-  bind("Escape", outside && (expanded || phase === "running"), () =>
-    control("escape"),
+  bind(
+    "Escape",
+    outside && (taskActive || expanded || phase === "running"),
+    () => control("escape"),
   );
 
   bind(
-    "Control+Shift+Z",
+    keys.undo || "Control+Shift+Z",
     outside && !!hint && (expanded || phase === "running"),
     () => panel.webContents.send("navigate", "undo"),
   );
-  bind("Control+Alt+Space", !paused, () => control("preview"));
+  bind(keys.spotlight || "Alt+Shift+Space", true, launch);
+  if (keys.stop && keys.stop !== "Escape")
+    bind(
+      keys.stop,
+      outside && (taskActive || expanded || phase === "running"),
+      () => control("escape"),
+    );
+  bind(keys.preview || "Control+Alt+Space", !paused, () => control("preview"));
 }
 function open(target) {
   page = target;
@@ -101,10 +125,7 @@ function menu() {
     { type: "separator" },
     {
       label: "Restart",
-      click: () => {
-        app.relaunch();
-        app.quit();
-      },
+      click: () => restart(),
     },
     { label: paused ? "Resume" : "Pause", click: toggle },
     { label: "Quit", click: () => app.quit() },
@@ -150,8 +171,7 @@ function startTray() {
           toggle();
           break;
         case "restart":
-          app.relaunch();
-          app.quit();
+          restart();
           break;
         case "quit":
           app.quit();
@@ -170,7 +190,7 @@ function toggle() {
 }
 app.on("will-quit", () => globalShortcut.unregisterAll());
 app.whenReady().then(() => {
-  function create(options, hash) {
+  function create(options, hash, owner, reload = false) {
     const win = new BrowserWindow({
       show: false,
       icon,
@@ -184,9 +204,15 @@ app.whenReady().then(() => {
     });
     win.webContents.on("will-navigate", (event) => event.preventDefault());
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-    win.webContents.on("did-finish-load", sync);
+    win.webContents.on("did-finish-load", () => {
+      if (win === panel || win === bubble) sync();
+    });
     if (hash === "bubble")
-      win.loadFile(path.join(__dirname, "dist/index.html"), { hash });
+      owner.webContents.once("did-finish-load", () => {
+        const origin = new URL(owner.webContents.getURL()).origin;
+        if (origin.startsWith("http://127.0.0.1:"))
+          win.loadURL(origin + "/#bubble");
+      });
     else {
       const url = new URL(
         process.env.MARBLE_AUTH_URL || "http://127.0.0.1:8790/",
@@ -200,33 +226,96 @@ app.whenReady().then(() => {
       win.webContents.on("will-redirect", (e, dest) => {
         if (new URL(dest).origin !== url.origin) e.preventDefault();
       });
-      win.loadURL(url.href).catch(() => console.error("Backend unavailable"));
+      win
+        .loadURL(reload ? url.origin + "/" : url.href)
+        .catch(() => console.error("Backend unavailable"));
     }
     return win;
   }
-  panel = create({ width: 940, height: 690 }, "console");
-  panel.on("close", (event) => {
-    if (!app.isQuitting) {
-      event.preventDefault();
-      panel.hide();
-    }
-  });
+  const consoleOptions = { width: 940, height: 690 };
+  const dotOptions = {
+    transparent: true,
+    frame: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    resizable: false,
+    hasShadow: false,
+  };
+  function attachConsole(win) {
+    win.on("close", (event) => {
+      if (!app.isQuitting) {
+        event.preventDefault();
+        win.hide();
+      }
+    });
+  }
   app.on("before-quit", () => (app.isQuitting = true));
-  bubble = create(
-    {
-      transparent: true,
-      frame: false,
-      alwaysOnTop: true,
-      skipTaskbar: true,
-      resizable: false,
-      hasShadow: false,
-    },
-    "bubble",
-  );
+  panel = create(consoleOptions, "console");
+  attachConsole(panel);
+  bubble = create(dotOptions, "bubble", panel);
   position();
   screen.on("display-metrics-changed", position);
   bubble.once("ready-to-show", () => bubble.showInactive());
   panel.once("ready-to-show", () => panel.show());
+  let restarting = false;
+  restart = async () => {
+    if (restarting) return;
+    restarting = true;
+    const next = create(consoleOptions, "console", null, true);
+    const dot = create(dotOptions, "bubble", next);
+    let timer;
+    const ready = (win) =>
+      new Promise((resolve, reject) => {
+        win.webContents.once("did-finish-load", resolve);
+        win.webContents.once("did-fail-load", () =>
+          reject(Error("Dashboard unavailable")),
+        );
+      });
+    try {
+      await Promise.race([
+        Promise.all([ready(next), ready(dot)]),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(Error("Startup timed out")), 15000);
+        }),
+      ]);
+      const ok = await next.webContents.executeJavaScript(
+        "fetch('/api/v1/status').then(r=>r.ok)",
+      );
+      if (!ok) throw Error("Dashboard session unavailable");
+      const oldPanel = panel,
+        oldDot = bubble;
+      clearTimeout(clickTimer);
+      clearTimeout(shrink);
+      clickTimer = null;
+      panel = next;
+      bubble = dot;
+      expanded = spotlight = tall = taskActive = false;
+      hint = label = "";
+      phase = "ready";
+      page = "console";
+      attachConsole(panel);
+      oldPanel.destroy();
+      oldDot.destroy();
+      position();
+      sync();
+      bubble.showInactive();
+      panel.show();
+      panel.focus();
+      globalShortcut.unregisterAll();
+      shortcuts();
+      panel.webContents.send("navigate", "refresh");
+    } catch (error) {
+      if (next !== panel) next.destroy();
+      if (dot !== bubble) dot.destroy();
+      require("electron").dialog.showErrorBox(
+        "Marble restart failed",
+        error.message,
+      );
+    } finally {
+      clearTimeout(timer);
+      restarting = false;
+    }
+  };
   startTray();
   shortcuts();
   app.on("browser-window-focus", shortcuts);
@@ -242,23 +331,42 @@ app.whenReady().then(() => {
   });
   ipcMain.on("report", (event, state) => {
     if (event.sender !== panel.webContents) return;
+    if (JSON.stringify(keys) !== JSON.stringify(state.keys || {})) {
+      globalShortcut.unregisterAll();
+      keys = state.keys || {};
+      shortcuts();
+    }
     activity = state.activity;
     if (paused !== state.paused) {
       paused = state.paused;
       updateTray();
+      shortcuts();
     }
     const id = paused ? "" : state.run || state.hint;
     if (id !== hint) {
       hint = id;
       label = state.label;
       phase = state.run ? "running" : "ready";
-      delivered = false;
-      expand(false);
+      // The backend has already checked the workflow idle delay and safety gates.
+      if (!spotlight) expand(Boolean(id));
+      else sync();
       shortcuts();
     } else sync();
   });
   ipcMain.on("action", (event, action, value) => {
     switch (action) {
+      case "spotSize":
+        if (event.sender === bubble.webContents) {
+          tall = !!value;
+          if (spotlight) position();
+        }
+        break;
+      case "taskActive":
+        if (event.sender === bubble.webContents) {
+          taskActive = !!value;
+          shortcuts();
+        }
+        break;
       case "undo":
         panel.webContents.send("navigate", "undo");
         break;
@@ -275,7 +383,8 @@ app.whenReady().then(() => {
         menu().popup({ window: bubble });
         break;
       case "review":
-        open("review");
+        open("console");
+        panel.webContents.send("navigate", "reveal");
         break;
       case "console":
         open("console");
@@ -286,9 +395,20 @@ app.whenReady().then(() => {
       case "pause":
         toggle();
         break;
+      case "dot":
+        if (clickTimer) {
+          clearTimeout(clickTimer);
+          clickTimer = null;
+          open("console");
+        } else
+          clickTimer = setTimeout(() => {
+            clickTimer = null;
+            if (spotlight) control("hide");
+            else launch();
+          }, 300);
+        break;
       case "restore":
         if (hint) {
-          delivered = true;
           expand(true);
           shortcuts();
         } else open("console");
@@ -298,41 +418,6 @@ app.whenReady().then(() => {
       case "preview":
         control(action);
         break;
-      case "delay":
-        if (Number.isFinite(value) && value >= 1 && value <= 3600) {
-          delay = value;
-          if (phase !== "running") {
-            delivered = false;
-            control("hide");
-          }
-        }
-        break;
     }
   });
-  // Electron reports whole idle seconds. Time the fractional remainder
-  // from the first observed idle second, resetting on new input.
-  let firstIdleTick;
-  setInterval(() => {
-    if (!hint || paused || delivered) {
-      firstIdleTick = undefined;
-      return;
-    }
-    const seconds = powerMonitor.getSystemIdleTime();
-    if (seconds < 1) {
-      firstIdleTick = undefined;
-      return;
-    }
-    const now = performance.now();
-    if (
-      firstIdleTick === undefined ||
-      now - firstIdleTick >= (seconds + 1) * 1000
-    ) {
-      firstIdleTick = now - seconds * 1000;
-    }
-    if (seconds >= delay || now - firstIdleTick >= delay * 1000) {
-      delivered = true;
-      expand(true);
-      shortcuts();
-    }
-  }, 50);
 });

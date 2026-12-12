@@ -363,3 +363,212 @@ pre {
     box-shadow: 0 0 8px 6px var(--glow);
   }
 }
+
+.general-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  text-align: left;
+  margin: 0;
+  padding: 14px 6px;
+  border: 0;
+  border-bottom: 1px solid #e6e6e3;
+  border-radius: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.general-controls small {
+  display: block;
+  color: #606064;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+.general-controls .toggle-track {
+  flex: none;
+  width: 42px;
+  height: 24px;
+  border-radius: 20px;
+  padding: 3px;
+  background: #757577;
+}
+.toggle-track::after {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  transition: transform 0.16s;
+}
+.general-controls [aria-checked="true"] .toggle-track {
+  background: #167052;
+}
+.general-controls [aria-checked="true"] .toggle-track::after {
+  transform: translateX(18px);
+}
+.general-controls + h2 {
+  margin-top: 20px;
+}
+.delay-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 0 20px;
+}
+aside.spot-open {
+  width: 490px;
+  height: 436px;
+  box-shadow: inset 0 0 0 1px #ffffff35;
+}
+.spot:not([hidden]) {
+  display: grid;
+  grid-template-rows: 32px 86px 1fr 48px;
+  gap: 10px;
+  height: 100%;
+  padding: 24px;
+  margin: 0;
+}
+.spot > button {
+  position: absolute;
+  right: 20px;
+  top: 12px;
+  color: white;
+  background: transparent;
+  border: none;
+  font-size: 22px;
+}
+.spot textarea {
+  font:
+    20px/1.3 Satoshi,
+    sans-serif;
+  resize: none;
+  background: #202022;
+  border: 1px solid #444;
+  border-radius: 18px;
+  padding: 14px;
+  color: white;
+  width: 100%;
+}
+.spot section {
+  overflow: auto;
+  padding: 0;
+  margin: 0;
+  border: none;
+  color: #ddd;
+  overflow-wrap: anywhere;
+}
+.spot footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 42px;
+}
+.spot footer button {
+  font-size: 13px;
+  padding: 9px 12px;
+  border-radius: 22px;
+  background: #333;
+  color: white;
+  border: none;
+}
+.spot footer button:first-child {
+  background: white;
+  color: black;
+}
+.spot [role="alert"] {
+  color: #ff9393;
+}
+.spot pre,
+.tasks pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+.tasks details {
+  cursor: pointer;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid #ddd;
+}
+.taskstrip {
+  display: flex;
+  overflow: auto;
+  gap: 8px;
+}
+.taskstrip details {
+  flex: none;
+  max-width: 400px;
+}
+.orb[data-activity="review"] {
+  --glow: #ffc65e;
+}
+.orb[data-activity="success"] img {
+  animation: breathe 0.4s ease-in-out 4 alternate;
+}
+.spot section {
+  background: transparent;
+  border-radius: 0;
+}
+aside.spot-open:has(.compact) {
+  height: 64px;
+}
+.spot.compact:not([hidden]) {
+  display: flex;
+  align-items: center;
+  padding: 0 66px 0 22px;
+  gap: 6px;
+}
+.spot.compact :is(small, section, footer),
+.spot.compact > button:not(.send) {
+  display: none;
+}
+.spot.compact textarea {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  line-height: 24px;
+  font-size: 17px;
+  padding: 8px 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  scrollbar-width: none;
+}
+.spot.compact .send {
+  position: static;
+  flex: none;
+  border-radius: 50%;
+  background: white;
+  color: black;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+.spot.compact .send:disabled {
+  opacity: 0.4;
+}
+.recognized details {
+  border-top: 1px solid #ddd;
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+.recognized summary {
+  cursor: pointer;
+}
+.semantic {
+  font-size: 14px;
+  color: #58585d;
+  margin: 8px 0;
+}
+aside.expanded small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+aside.expanded p {
+  font-size: 18px;
+  font-weight: 600;
+}

@@ -147,7 +147,7 @@ class Observer:
         boundary = any((a.get("target") or {}).get("role") in ("button", "push_button", "link") or a["kind"] == "focus"
                        for a in acts)
         oldest = time.time() - acts[0]["t"]
-        return (boundary and idle > 1.5) or idle > 6 or oldest > self.settings.analysis_max_wait_s
+        return (boundary and idle > 0.75) or idle > 3 or oldest > self.settings.analysis_max_wait_s
 
     def _unassigned_episodes(self) -> int:
         r = self.store.one("SELECT COUNT(*) c FROM episodes WHERE session_id=? AND origin='human' AND complete=1 "
@@ -175,7 +175,7 @@ class Observer:
                     self.analyze([])
             except Exception as e:
                 self.status_text = f"Fehler: {e}"
-            time.sleep(1.0)
+            self.stop_flag.wait(0.25)
 
     # -- one analysis window
     def describe(self, a: dict) -> str:

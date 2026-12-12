@@ -21,7 +21,7 @@ class Telemetry:
 
     def generation(self, *, name: str, session_id: str, model: str, input, output, usage: dict, metadata: dict):
         """Fire-and-forget export of one model call."""
-        if not self.client:
+        if name == "spotlight" or not self.client:
             return None
 
         def send():

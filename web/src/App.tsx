@@ -1,7 +1,13 @@
+import { Spotlight, Tasks, Shortcuts, defaults, chord } from "./Spotlight";
 import { agentState, type AgentState } from "./agent";
 import { newestCreated } from "./time";
 import { api } from "./api";
-import type { Status, Proposal, IntentQuestion } from "../../contracts/api-v1";
+import type {
+  Workflow,
+  Status,
+  Proposal,
+  IntentQuestion,
+} from "../../contracts/api-v1";
 import { History } from "./History";
 import { useEffect, useState, useRef } from "react";
 
@@ -10,6 +16,8 @@ type Provider = (typeof providers)[number];
 type KeyStatus = Record<Provider, "env" | "session" | "empty">;
 const browserKeys = new Map<Provider, string>();
 type State = {
+  spotlight?: boolean;
+  keys?: Record<string, string>;
   activity: AgentState;
   paused: boolean;
   expanded: boolean;
@@ -20,6 +28,7 @@ declare global {
   interface Window {
     marble?: {
       report: (value: {
+        keys: Record<string, string>;
         activity: AgentState;
         paused: boolean;
         run: string;
@@ -40,8 +49,7 @@ export function App() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [page, go] = useState("console");
-  const [delay, setDelay] = useState(localStorage.delay || "1.5");
-  const [keys, setKeys] = useState<KeyStatus>();
+  const [apiKeys, setKeys] = useState<KeyStatus>();
   const [keyError, keyFailed] = useState(false);
   async function updateKeys(provider?: Provider, value?: string) {
     try {
@@ -65,7 +73,8 @@ export function App() {
   useEffect(() => {
     if (page === "Model") void updateKeys();
   }, [page]);
-  const [saved, save] = useState(false);
+
+  const [workflows, setWorkflows] = useState<Workflow[]>([]);
   const [status, setStatus] = useState<Status>();
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [questions, setQuestions] = useState<IntentQuestion[]>([]);
@@ -80,6 +89,9 @@ export function App() {
   });
   const [runError, setRunError] = useState(false);
   const activity = agentState(status, online, error, runError);
+  const prefs = status?.suggestions;
+  const [glow, setGlow] = useState("");
+  const keys = (bubble ? tray.keys : prefs?.shortcuts) || defaults;
   const running = status?.executor.current_run;
   const paused = status?.paused ?? true;
   const proposal = proposals.find((p) => p.notification === "notified");
@@ -88,14 +100,16 @@ export function App() {
   async function load() {
     const id = ++sequence.current;
     try {
-      const [s, p, q]: [
+      const [s, p, q, w]: [
         Status,
         { items: Proposal[] },
         { items: IntentQuestion[] },
+        { items: Workflow[] },
       ] = await Promise.all([
         api.get("/status"),
         api.get("/proposals"),
         api.get("/questions"),
+        api.get("/workflows").catch(() => null),
       ]);
       if (id !== sequence.current) return;
       if (!s.session_id) throw Error();
@@ -103,6 +117,7 @@ export function App() {
         (x) => x.session_id === s.session_id && x.status === "pending",
       );
       setStatus(s);
+      if (w) setWorkflows(w.items);
       setProposals(items.sort(newestCreated));
       setQuestions(
         q.items.filter((x) => x.status === "open").sort(newestCreated),
@@ -116,13 +131,14 @@ export function App() {
   useEffect(() => {
     if (bubble) return;
     desktop?.report({
+      keys,
       activity,
       paused: !online || paused,
       run: running?.id || "",
       hint: proposal?.id || "",
       label: proposal?.target_context?.record_key || proposal?.record_key || "",
     });
-  }, [activity, online, paused, running, proposal]);
+  }, [activity, online, paused, running, proposal, keys]);
   function undo() {
     if (running) {
       escape();
@@ -137,7 +153,9 @@ export function App() {
       return;
     }
     setNotice(
-      "To undo a saved draft or ticket assignment, press Ctrl+Shift+Z in its confirmation window.",
+      "Press " +
+        keys.undo +
+        " in the confirmation window to undo the latest agent save. Manual saves are preserved.",
     );
   }
   async function post(path: string, body: unknown = {}, success = "") {
@@ -205,9 +223,22 @@ export function App() {
   }
   const handler = useRef((name: string) => {});
   handler.current = (name) => {
-    if (name === "undo") undo();
+    if (name === "reveal") {
+      go("console");
+      setTimeout(
+        () =>
+          document
+            .querySelector('[data-preview="active"]')
+            ?.scrollIntoView({ block: "center" }),
+        100,
+      );
+      return;
+    }
+    if (name === "stopTask") window.dispatchEvent(new Event("stopTask"));
+    else if (name === "undo") undo();
     else if (name === "pause") pause();
     else if (name === "escape") escape();
+    else if (name === "completion") void post("/autocomplete/request");
     else if (name === "refresh") {
       void load();
       go("console");
@@ -217,15 +248,16 @@ export function App() {
     desktop?.listen(setTray);
     desktop?.navigate((name) => handler.current(name));
     if (bubble) return;
-    desktop?.action("delay", Number(delay));
     void load();
     const stream = new EventSource("/api/v1/events");
     const refresh = () => {
       if (!pending.current) void load();
     };
     for (const event of [
+      "suggestions.changed",
       "analysis.status",
       "analysis.completed",
+      "workflow.created",
       "run.updated",
       "proposal.notified",
     ])
@@ -243,11 +275,7 @@ export function App() {
     function key(e: KeyboardEvent) {
       if (e.repeat) return;
       if (
-        e.ctrlKey &&
-        e.shiftKey &&
-        !e.altKey &&
-        !e.metaKey &&
-        e.key.toLowerCase() === "z" &&
+        chord(e) === keys.undo &&
         !(
           e.target instanceof Element &&
           e.target.closest("input,textarea,[contenteditable]")
@@ -258,22 +286,18 @@ export function App() {
         else undo();
         return;
       }
-      if (e.key === "Escape") {
-        if (bubble) desktop?.action("escape");
+      if (e.key === "Escape" || chord(e) === keys.stop) {
+        if (desktop) desktop.action("escape");
         else escape();
         return;
       }
-      if (!desktop && e.ctrlKey && e.altKey && e.code === "Space") {
+      if (!desktop && chord(e) === keys.preview) {
         e.preventDefault();
-        void load();
+        void post("/autocomplete/request");
         return;
       }
       if (
-        e.key !== "Tab" ||
-        e.shiftKey ||
-        e.ctrlKey ||
-        e.altKey ||
-        e.metaKey ||
+        chord(e) !== keys.accept ||
         !proposal ||
         page !== "console" ||
         document.querySelector('[role="dialog"]')
@@ -283,7 +307,7 @@ export function App() {
       }
       const now = performance.now();
       if (
-        now - last <= 350 &&
+        (keys.accept !== "Tab" || now - last <= 350) &&
         document.activeElement?.closest('[data-preview="active"]')
       ) {
         e.preventDefault();
@@ -293,42 +317,49 @@ export function App() {
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [proposal, paused, page, online, busy, running]);
+  }, [proposal, paused, page, online, busy, running, keys]);
   if (bubble)
     return (
       <aside
-        className={tray.expanded ? "expanded" : ""}
+        className={
+          tray.spotlight ? "spot-open" : tray.expanded ? "expanded" : ""
+        }
         onContextMenu={(e) => {
           e.preventDefault();
           desktop?.action("menu");
         }}
       >
-        {tray.expanded && (
+        <Spotlight visible={!!tray.spotlight} glow={setGlow} />
+        {tray.expanded && !tray.spotlight && (
           <div>
-            <small>MARBLE · LIVE</small>
+            <small>MARBLE · {tray.label.slice(0, 22) || "AUTOMATION"}</small>
             <p>
               {tray.phase === "running"
                 ? "Run in progress"
-                : "Review suggestion " + tray.label}
+                : "Automate this workflow?"}
             </p>
             <button
               onClick={() =>
-                desktop?.action(tray.phase === "running" ? "escape" : "console")
+                desktop?.action(tray.phase === "running" ? "escape" : "review")
               }
             >
-              {tray.phase === "running" ? "Stop" : "Review"}
+              {tray.phase === "running" ? "Stop" : "Review steps"}
             </button>
             <button onClick={() => desktop?.action("later")}>Hide</button>
           </div>
         )}
         <button
           className="orb"
-          data-activity={tray.activity}
+          data-activity={
+            tray.expanded && !tray.spotlight
+              ? tray.activity
+              : glow || tray.activity
+          }
           title={"Marble · " + tray.activity}
           aria-label={"Show Marble · " + tray.activity}
-          onClick={() => desktop?.action("restore")}
+          onClick={() => desktop?.action("dot")}
         >
-          {tray.activity === "paused" ? "Ⅱ" : logo}
+          {!glow && tray.activity === "paused" ? "Ⅱ" : logo}
         </button>
       </aside>
     );
@@ -339,10 +370,8 @@ export function App() {
         <strong>Marble Cognition</strong>
         <small>{!online ? "OFFLINE" : activity.toUpperCase()}</small>
         <span />
-        <button disabled={busy || !online} onClick={pause}>
-          {paused ? "Resume" : "Pause"}
-        </button>
         <button onClick={() => go("console")}>Console</button>
+        <button onClick={() => go("Tasks")}>Tasks</button>
         <button onClick={() => go("General")}>Preferences</button>
       </header>
       {!online && (
@@ -353,7 +382,9 @@ export function App() {
       )}
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
-      {page === "console" ? (
+      {page === "Tasks" ? (
+        <Tasks />
+      ) : page === "console" ? (
         <>
           {status && (
             <>
@@ -371,6 +402,12 @@ export function App() {
               </div>
               {status.model.last_error && (
                 <p role="alert">{status.model.last_error}</p>
+              )}
+              {status.semantic && (
+                <p className="semantic">
+                  Screen memory · {status.semantic.lines} passages ·{" "}
+                  {status.semantic.state} · {status.semantic.adapter}
+                </p>
               )}
               <div className="cases">
                 {(["a", "b"] as const).map((id) => (
@@ -507,6 +544,49 @@ export function App() {
                   ))}
                 </section>
               ))}
+              <section className="recognized">
+                <h2>Recognized workflows · {workflows.length}</h2>
+                {!workflows.length && (
+                  <p>
+                    No patterns recognized yet. Complete the same workflow twice
+                    to give Marble examples.
+                  </p>
+                )}
+                {workflows.map(({ id, title, status, current: v }) => (
+                  <details key={id}>
+                    <summary>
+                      <strong>{title}</strong> · {status} ·{" "}
+                      {v?.human_episodes ?? 0} completed examples
+                    </summary>
+                    {v && (
+                      <>
+                        <p>{v.intent}</p>
+                        <small>
+                          VERSION {v.version} · {v.steps.length} STEPS
+                        </small>
+                        <ol>
+                          {v.steps.map((step, i) => (
+                            <li key={i}>
+                              {step.op.replaceAll("_", " ")}{" "}
+                              {step.target?.name ||
+                                step.window ||
+                                step.keys ||
+                                step.expect_text}
+                            </li>
+                          ))}
+                        </ol>
+                        {v.expected_result && (
+                          <p>Expected result · {v.expected_result}</p>
+                        )}
+                        {!v.executor_supported && (
+                          <p>Automation unavailable · {v.unsupported_reason}</p>
+                        )}
+                      </>
+                    )}
+                  </details>
+                ))}
+              </section>
+              <Tasks timeline />
               <History
                 onRunError={setRunError}
                 key={status.session_id}
@@ -518,7 +598,7 @@ export function App() {
       ) : (
         <>
           <h1>Preferences</h1>
-          {["General", "Model"].map((tab) => (
+          {["General", "Model", "Shortcuts"].map((tab) => (
             <button
               key={tab}
               aria-pressed={page === tab}
@@ -528,105 +608,195 @@ export function App() {
             </button>
           ))}
           <section>
-            <form
-              onChange={() => save(false)}
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (page === "General") {
-                  localStorage.delay = delay;
-                  desktop?.action("delay", Number(delay));
-                } else {
-                  // The backend owns model selection.
+            {page === "Shortcuts" ? (
+              <Shortcuts
+                keys={keys}
+                save={(shortcuts) =>
+                  void post(
+                    "/settings/suggestions",
+                    { shortcuts },
+                    "Shortcuts saved",
+                  )
                 }
-                save(true);
-              }}
-            >
-              {page === "General" ? (
-                <>
-                  <label>
-                    Idle time before a suggestion (seconds)
-                    <input
-                      type="number"
-                      required
-                      min="1"
-                      step="0.1"
-                      max="3600"
-                      value={delay}
-                      onChange={(e) => setDelay(e.target.value)}
-                    />
-                  </label>
-                  <p>
-                    Desktop notifications wait for the backend and idle time
-                    after you stop using the mouse and keyboard.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p>
-                    Active backend model ·{" "}
-                    {status?.model.model || "Unavailable"}
-                  </p>
-                  {providers.map((provider) => {
-                    const source = keys?.[provider];
-                    const locked = source === "env";
-                    return (
-                      <div className="keyRow" key={provider}>
-                        <label>
-                          {provider} API key
-                          <input
-                            className={locked ? "configured" : ""}
-                            disabled={!source || locked}
-                            autoComplete="off"
-                            spellCheck={false}
-                            value={
-                              locked || source === "session"
-                                ? "************"
-                                : ""
-                            }
-                            placeholder="Paste API key"
-                            onChange={() => {}}
-                            onBeforeInput={(e) => e.preventDefault()}
-                            onPaste={(e) => {
-                              e.preventDefault();
-                              const value = e.clipboardData
-                                .getData("text")
-                                .trim();
-                              if (value && !locked)
-                                void updateKeys(provider, value);
-                            }}
-                            onCopy={(e) => e.preventDefault()}
-                            onCut={(e) => e.preventDefault()}
-                            onDrop={(e) => e.preventDefault()}
-                            onDragStart={(e) => e.preventDefault()}
-                            onContextMenu={(e) => e.preventDefault()}
-                          />
-                        </label>
-                        {locked && <span>Configured in .env</span>}
-                        {source === "session" && (
-                          <button
-                            type="button"
-                            onClick={() => updateKeys(provider, "")}
-                          >
-                            Clear
-                          </button>
-                        )}
-                      </div>
+              />
+            ) : page === "General" ? (
+              prefs ? (
+                <form
+                  key={prefs.workflow_idle_s + "-" + prefs.autocomplete_idle_s}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const fields = new FormData(e.currentTarget);
+                    void post(
+                      "/settings/suggestions",
+                      {
+                        workflow_idle_s: Number(fields.get("workflow_idle_s")),
+                        autocomplete_idle_s: Number(
+                          fields.get("autocomplete_idle_s"),
+                        ),
+                      },
+                      "Suggestion delays saved.",
                     );
-                  })}
-                  {keyError && <p role="alert">Unable to read key settings.</p>}
-                  <p>
-                    {desktop
-                      ? "Green fields use the root .env file. "
-                      : "Environment status is available in the desktop app. "}
-                    Paste with Ctrl+V. Pasted keys stay in memory until{" "}
-                    {desktop ? "you quit Marble" : "this page reloads"}. The
-                    running backend uses its own startup credentials.
-                  </p>
-                </>
-              )}
-              <button className="primary">Save preferences</button>{" "}
-              {saved && <span role="status">Saved locally</span>}
-            </form>
+                  }}
+                  onChange={() => setNotice("")}
+                >
+                  <div className="general-controls">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-label="Continuously record and suggest"
+                      aria-checked={!paused}
+                      disabled={busy || !online}
+                      onClick={pause}
+                    >
+                      <span>
+                        Continuously record and suggest
+                        <small>
+                          Turn off to pause background activity. Spotlight stays
+                          available.
+                        </small>
+                      </span>
+                      <span className="toggle-track" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-label="Autocomplete suggestions"
+                      aria-checked={prefs.autocomplete_enabled}
+                      disabled={busy || !online}
+                      onClick={() =>
+                        post("/settings/suggestions", {
+                          autocomplete_enabled: !prefs.autocomplete_enabled,
+                        })
+                      }
+                    >
+                      <span>
+                        Autocomplete suggestions
+                        <small>
+                          {paused && prefs.autocomplete_enabled
+                            ? "Suggestions will resume when you resume recording."
+                            : "Show inline suggestions in accessible text fields."}
+                        </small>
+                      </span>
+                      <span className="toggle-track" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <h2>Suggestion delays</h2>
+                  <details className="guide">
+                    <summary>Browser autocomplete setup</summary>
+                    <p>
+                      In Chrome, open <code>chrome://accessibility</code> and
+                      enable Native accessibility API support, Web accessibility
+                      and Text metrics. Return to the page and type in a text
+                      field.
+                    </p>
+                    <p>
+                      Pause at the end of your text for{" "}
+                      {prefs.autocomplete_idle_s} seconds. Accept a gray
+                      suggestion with{" "}
+                      {keys.accept === "Tab" ? "Tab Tab" : keys.accept}, or
+                      dismiss it with Escape.
+                    </p>
+                    <p>
+                      Marble looks for a match in local screen memory. On a
+                      separate browser display, only the last 240 characters of
+                      the focused page field are used to search. The browser
+                      address bar and password fields are excluded.
+                    </p>
+                  </details>
+                  <div className="delay-fields">
+                    <label>
+                      After desktop activity (seconds)
+                      <input
+                        type="number"
+                        required
+                        min="0.1"
+                        step="0.1"
+                        max="3600"
+                        name="workflow_idle_s"
+                        defaultValue={prefs.workflow_idle_s}
+                      />
+                    </label>
+                    <label>
+                      After typing (seconds)
+                      <input
+                        type="number"
+                        required
+                        min="0.1"
+                        step="0.1"
+                        max="3600"
+                        name="autocomplete_idle_s"
+                        defaultValue={prefs.autocomplete_idle_s}
+                      />
+                    </label>
+                  </div>
+                  <button disabled={!online || busy} className="primary">
+                    Save delays
+                  </button>
+                </form>
+              ) : (
+                <p>Waiting for suggestion settings…</p>
+              )
+            ) : (
+              <>
+                <p>
+                  Active backend model · {status?.model.model || "Unavailable"}
+                </p>
+                {providers.map((provider) => {
+                  const source = apiKeys?.[provider];
+                  const locked = source === "env";
+                  return (
+                    <div className="keyRow" key={provider}>
+                      <label>
+                        {provider} API key
+                        <input
+                          className={locked ? "configured" : ""}
+                          disabled={!source || locked}
+                          autoComplete="off"
+                          spellCheck={false}
+                          value={
+                            locked || source === "session" ? "************" : ""
+                          }
+                          placeholder="Paste API key"
+                          onChange={() => {}}
+                          onBeforeInput={(e) => e.preventDefault()}
+                          onPaste={(e) => {
+                            e.preventDefault();
+                            const value = e.clipboardData
+                              .getData("text")
+                              .trim();
+                            if (value && !locked)
+                              void updateKeys(provider, value);
+                          }}
+                          onCopy={(e) => e.preventDefault()}
+                          onCut={(e) => e.preventDefault()}
+                          onDrop={(e) => e.preventDefault()}
+                          onDragStart={(e) => e.preventDefault()}
+                          onContextMenu={(e) => e.preventDefault()}
+                        />
+                      </label>
+                      {locked && <span>Configured in .env</span>}
+                      {source === "session" && (
+                        <button
+                          type="button"
+                          onClick={() => updateKeys(provider, "")}
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+                {keyError && <p role="alert">Unable to read key settings.</p>}
+                <p>
+                  {desktop
+                    ? "Green fields use the root .env file. "
+                    : "Environment status is available in the desktop app. "}
+                  Paste with Ctrl+V. Pasted keys stay in memory until{" "}
+                  {desktop ? "you quit Marble" : "this page reloads"}. The
+                  running backend uses its own startup credentials.
+                </p>
+              </>
+            )}
           </section>
         </>
       )}

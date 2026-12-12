@@ -26,7 +26,16 @@ export type Origin = "human" | "agent" | "unknown" | null; // null = Systemereig
 export interface Confidence { level: Level; reason: string }
 
 // ---------- GET /status ----------
+// POST /settings/suggestions accepts a nonempty Partial<SuggestionSettings>.
+export interface SuggestionSettings {
+  workflow_idle_s: number;
+  autocomplete_idle_s: number;
+  autocomplete_enabled: boolean;
+  shortcuts?: Record<string,string>;
+}
 export interface Status {
+  semantic?: {lines:number; state:string; adapter:string};
+  suggestions?: SuggestionSettings;
   session_id: string;
   desktop: { desktop_id: string; epoch: string; kind: "docker" | "native"; container: string; resolution: string; image: string };
   viewer: { open: boolean; url: string | null };
@@ -183,7 +192,7 @@ export interface SseData<P = Record<string, unknown>> {
 }
 export type SseEventType =
   | "action.recorded" | "action.enriched" | "capture.gap" | "capture.status" | "frame.captured"
-  | "analysis.status" | "analysis.completed" | "episode.recorded" | "workflow.created"
+  | "suggestions.changed" | "analysis.status" | "analysis.completed" | "episode.recorded" | "workflow.created"
   | "question.created" | "question.held" | "question.notified" | "question.answered"
   | "proposal.created" | "proposal.held" | "proposal.notified" | "proposal.dismissed" | "proposal.stale"
   | "run.updated" | "step.updated" | "memory.reset" | "resync_required";

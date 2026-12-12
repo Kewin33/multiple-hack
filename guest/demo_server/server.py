@@ -14,6 +14,7 @@ import os
 import secrets
 import sqlite3
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -26,6 +27,7 @@ CATEGORIES = ["Abrechnung", "Technik", "Vertragsänderung"]
 LOCK = threading.Lock()
 # One reversible save per app. A newer save, reset or restart invalidates the old form.
 LAST_SAVE = {}
+SUBMIT_MARKER = Path(os.environ.get("COPILOT_DISPATCH_LOG", "/run/copilot/dispatch.jsonl") + ".submit")
 
 
 def db():
@@ -80,7 +82,7 @@ table{width:100%;border-collapse:collapse;background:#fff}td,th{border-bottom:1p
 def page(title, color, app, content):
     return f"""<!doctype html><html lang="de"><head><meta charset="utf-8"><title>{html.escape(title)}</title>
 <style>{CSS}</style></head><body><header style="background:{color}"><b>{app}</b><span>synthetische Demo-Daten</span></header>
-<main>{content}</main></body></html>"""
+<main>{content}</main><script src="/autocomplete.js"></script></body></html>"""
 
 
 def e(v):
@@ -105,7 +107,51 @@ def inbox(q):
                 f'<div class="split"><div class="list">{items}</div><div class="card">{detail}</div></div>')
 
 
-def remember(con, app, record_id, previous=None):
+# Match the browser's actual submit gesture against the recorder's independent
+# X11 attribution. A client-side flag alone can never make a save reversible.
+SUBMIT_SCRIPT = """
+<script>
+let gesture;
+document.addEventListener("click", event => {
+  if (!event.isTrusted || !event.target.closest("button[type=submit]")) return;
+  gesture = {at: Math.round(performance.timeOrigin + event.timeStamp),
+             trigger: event.detail ? event.screenX + "," + event.screenY : "keyboard"};
+}, true);
+document.addEventListener("formdata", event => {
+  if (!gesture) return;
+  event.formData.set("_at", gesture.at);
+  event.formData.set("_trigger", gesture.trigger);
+  gesture = null;
+});
+</script>"""
+
+
+def agent_submit(form):
+    try:
+        at = int(form["_at"])
+        if abs(time.time_ns() // 1_000_000 - at) > 2000:
+            return False
+        # The recorder may receive the raw event just after the browser.
+        for _ in range(10):
+            try:
+                marker = json.loads(SUBMIT_MARKER.read_text(encoding="utf-8"))
+            except FileNotFoundError:
+                time.sleep(0.01)
+                continue
+            if (not marker.get("token") or marker["trigger"] != form["_trigger"]
+                    or abs(marker["at"] - at) > 500):
+                return False
+            SUBMIT_MARKER.unlink()
+            return True
+    except (KeyError, OSError, ValueError, TypeError):
+        pass
+    return False
+
+
+def remember(con, app, record_id, form, previous=None):
+    LAST_SAVE.pop(app, None)
+    if not agent_submit(form):
+        return
     table = "crm_drafts" if app == "crm" else "support_tickets"
     row = con.execute(f"SELECT * FROM {table} WHERE id=?", (record_id,)).fetchone()
     LAST_SAVE[app] = (secrets.token_urlsafe(24), record_id, dict(row), previous)
@@ -131,21 +177,26 @@ def undo(app, token):
         return record_id
 
 
-def undo_form(app, q):
+def undo_shortcut(app, q):
     with LOCK:
         saved = LAST_SAVE.get(app)
     if not saved or saved[1] != q.get("saved", [""])[0]:
         return ""
-    return f"""<form id="undo" action="/{app}/undo" method="post">
-    <input type="hidden" name="token" value="{saved[0]}">
-    <button type="submit">Rückgängig · Ctrl+Shift+Z</button></form>""" + """
-    <script>
-    document.addEventListener('keydown', event => {
-      if (event.repeat || event.altKey || event.metaKey || !event.ctrlKey || !event.shiftKey ||
-          event.key.toLowerCase() !== 'z' || event.target.closest('input, textarea, [contenteditable]')) return;
+    return f"""<script>
+    document.addEventListener('keydown', event => {{
+      if (event.repeat || !window.marbleMatches?.(event, "undo") || event.target.closest('input, textarea, [contenteditable]')) return;
       event.preventDefault();
-      document.getElementById('undo').requestSubmit();
-    });
+      const form = document.createElement('form');
+      form.method = 'post';
+      form.action = '/{app}/undo';
+      const token = document.createElement('input');
+      token.type = 'hidden';
+      token.name = 'token';
+      token.value = '{saved[0]}';
+      form.append(token);
+      document.body.append(form);
+      form.submit();
+    }});
     </script>"""
 
 
@@ -163,7 +214,7 @@ def crm(q, notice=""):
         <label for="company">Firma</label><input type="text" id="company" name="company" autocomplete="off">
         <label for="concern">Anliegen</label><textarea id="concern" name="concern"></textarea>
         <button type="submit">Entwurf speichern</button>
-      </form>{undo_form("crm", q)}</div>
+      </form>{SUBMIT_SCRIPT}{undo_shortcut("crm", q)}</div>
       <h3>Gespeicherte Entwürfe</h3><table><tr><th>ID</th><th>Name</th><th>Firma</th><th>Anliegen</th></tr>{rows}</table>""")
 
 
@@ -182,7 +233,7 @@ def support(q, notice=""):
       <form method="post" action="/support/assign"><input type="hidden" name="id" value="{t["id"]}">
         <fieldset style="border:0;padding:0;margin-top:14px"><legend><b>Kategorie zuordnen</b></legend><div class="radio">
         {"".join(f'<label><input type="radio" name="category" value="{c}" {"checked" if c == t["category"] else ""}> {c}</label>' for c in CATEGORIES)}
-        </div></fieldset><button type="submit">Zuordnung speichern</button></form>{undo_form("support", q)}"""
+        </div></fieldset><button type="submit">Zuordnung speichern</button></form>{SUBMIT_SCRIPT}{undo_shortcut("support", q)}"""
     return page(f"Support Desk – {t['id'] if t else ''}", "#6b3fa0", "Support Desk",
                 f'<div class="split"><div class="list">{items}</div><div class="card">{detail}</div></div>')
 
@@ -211,6 +262,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path)
         q = parse_qs(u.query)
+        if u.path == "/autocomplete.js":
+            return self.send(Path(__file__).with_name("autocomplete.js").read_text(encoding="utf-8"),
+                             ctype="application/javascript")
+        if u.path == "/autocomplete/settings":
+            try:
+                settings = json.loads((DATA / "autocomplete.json").read_text())
+            except (OSError, KeyError, ValueError, TypeError):
+                settings = {"delay_ms": 0}
+            return self.send(json.dumps(settings), ctype="application/json")
         if u.path in ("/", "/inbox"):
             return self.send(inbox(q))
         if u.path == "/crm":
@@ -243,7 +303,7 @@ class Handler(BaseHTTPRequestHandler):
                 con.execute("INSERT INTO crm_drafts(id,name,company,concern) VALUES(?,?,?,?)",
                             (did, form.get("name", "").strip(), form.get("company", "").strip(),
                              form.get("concern", "").strip()))
-                remember(con, "crm", did)
+                remember(con, "crm", did, form)
             return self.redirect(f"/crm?saved={did}")
         if u.path == "/support/assign":
             tid, cat = form.get("id", ""), form.get("category", "")
@@ -254,7 +314,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self.send("Kein Ticket.", 404)
                     con.execute("UPDATE support_tickets SET category=?, updated_at=strftime('%Y-%m-%dT%H:%M:%SZ','now') "
                                 "WHERE id=?", (cat, tid))
-                    remember(con, "support", tid, dict(previous))
+                    remember(con, "support", tid, form, dict(previous))
             return self.redirect(f"/support?id={tid}&saved={tid}")
         if u.path == "/__harness/reset" and self.harness_ok():
             init(reset=True)

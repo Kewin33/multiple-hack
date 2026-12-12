@@ -139,6 +139,7 @@ class Recorder:
         self.last_focus_poll = 0.0
         self.devices = {}
         self.dispatch_path = dispatch_log
+        self.save_marker = dispatch_log + ".submit" if dispatch_log else None
         self.dispatch_fh = None
         self.dispatch_buf = ""
         self.a_active = x11.XInternAtom(self.dpy, b"_NET_ACTIVE_WINDOW", 0)
@@ -219,9 +220,26 @@ class Recorder:
             base.update(origin=origin, input_source=source)
             if token:
                 base["dispatch_token"] = token
+            if self.save_marker and ev["type"] in ("button_press", "key_press"):
+                self.mark_submit(ev, token if origin == "agent" else None)
         base.update(ev)
         sys.stdout.write(json.dumps(base, ensure_ascii=False) + "\n")
         sys.stdout.flush()
+
+    def mark_submit(self, ev, token):
+        """Publish a single-use proof of an agent press, never human input or typed text."""
+        try:
+            if not token or not (ev.get("button") == 1 or ev.get("key") in ("Return", "KP_Enter", "space")):
+                if os.path.exists(self.save_marker):
+                    os.unlink(self.save_marker)
+                return
+            trigger = f'{ev["x"]},{ev["y"]}' if ev["type"] == "button_press" else "keyboard"
+            with open(self.save_marker + ".tmp", "w", encoding="utf-8") as marker:
+                json.dump({"at": time.time_ns() // 1_000_000, "trigger": trigger, "token": token}, marker)
+            os.replace(self.save_marker + ".tmp", self.save_marker)
+        except OSError:
+            # A disabled undo integration must not interrupt event recording.
+            pass
 
     # -- sources
     def read_dispatch(self, now):

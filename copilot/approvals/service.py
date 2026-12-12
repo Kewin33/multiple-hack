@@ -187,7 +187,8 @@ class Approvals:
 class Gate:
     """Deterministic notification gate: help between tasks, stay quiet within one."""
 
-    def __init__(self, store: Store, capture, approvals: Approvals, settings, notifier=None):
+    def __init__(self, store: Store, capture, approvals: Approvals, settings, notifier=None, suggestions=None):
+        self.suggestions = suggestions
         self.store = store
         self.capture = capture
         self.approvals = approvals
@@ -210,7 +211,8 @@ class Gate:
         else:
             if self.store.one("SELECT 1 FROM proposals WHERE status='pending' AND notification='notified'"):
                 return "other_hint_visible"
-        if self.capture.last_human_input and now - self.capture.last_human_input < self.settings.quiet_input_s:
+        idle = self.suggestions.values["workflow_idle_s"] if self.suggestions else self.settings.quiet_input_s
+        if self.capture.last_human_input and now - self.capture.last_human_input < idle:
             return "user_active"
         if self.capture.last_unknown_input and now - self.capture.last_unknown_input < 10:
             return "uncertain_boundary"
@@ -229,6 +231,8 @@ class Gate:
         return None
 
     def tick(self):
+        if getattr(self.capture, "paused", False):
+            return
         for p in self.store.q("SELECT * FROM proposals WHERE status='pending' AND notification='held'"):
             r = self.reason("proposal", p)
             if r is None:

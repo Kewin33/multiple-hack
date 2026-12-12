@@ -1,6 +1,6 @@
 import type { Status } from "../../contracts/api-v1";
 
-export type AgentState = "idle" | "thinking" | "error" | "paused" | "running";
+export type AgentState = "idle" | "thinking" | "error" | "paused" | "running" | "review";
 export function agentState(
   status: Status | undefined,
   online: boolean,

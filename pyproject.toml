@@ -10,6 +10,10 @@ dependencies = [
     "python-dotenv>=1.0",
     "langfuse>=3.0",
     "openai>=3.68.0",
+    "onnxruntime>=1.18",
+    "tokenizers>=0.20",
+    "sqlite-vec>=0.1.9",
+    "python-xlib>=0.33",
 ]
 
 [tool.uv]

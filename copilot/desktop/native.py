@@ -120,7 +120,7 @@ class NativeDesktop:
             port = probe.getsockname()[1]
         self.demo_url = f"http://127.0.0.1:{port}"
         self._demo = subprocess.Popen(["python3", str(ROOT / "guest/demo_server/server.py")],
-                                      env={**os.environ, "DEMO_DATA_DIR": str(self.demo_dir),
+                                      env={**self._env, "DEMO_DATA_DIR": str(self.demo_dir),
                                            "DEMO_SEED": str(ROOT / "demo_data/seed.json"),
                                            "DEMO_HARNESS_TOKEN": self.harness_token, "DEMO_PORT": str(port)},
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

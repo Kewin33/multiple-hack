@@ -156,3 +156,22 @@ Vorschlag: `out/demo/demo.sqlite` mit `intake_messages`, `crm_drafts`,
 `support_tickets`. Echte UI-Speicherung, synthetische Inhalte.
 Erwartete Testresultate liegen in Prüfer-Fixtures, nicht im Modellkontext.
 Demo-Reset und Gedächtnis-Reset sind getrennte, klar benannte Aktionen.
+
+### Manuelle Aufgaben in spotlight
+
+Die Tabelle spotlight hat die Spalten id (TEXT PRIMARY KEY) und data (TEXT,
+JSON). Gespeichert werden Prompt, Ziel, Status, Zeit der letzten Änderung,
+Schritte, gekürzte Ausgaben und Fehler. Beim Neustart werden unvollständige
+Pläne abgebrochen. Die Anzeige umfasst die letzten 100 Aufgaben. Ältere
+Einträge bleiben bis zur Löschung der lokalen Daten erhalten.
+
+### Bildschirmgedächtnis
+
+screen_vectors speichert pro Betriebsart und Display bis zu 5000 eindeutige
+OCR-Zeilen im Klartext, Zeitstempel und 384-dimensionale Float32-Vektoren.
+sqlite-vec berechnet die Kosinusdistanz. indexed_frames markiert verarbeitete
+Bilder. Die Zeilen bleiben nach dem Ablauf der Screenshot-Aufbewahrungszeit
+erhalten. reset-memory löscht sie und markiert bestehende Aufnahmen als
+verarbeitet. Die Pause unterbricht die Erfassung und Abfrage. Der separate
+Autocomplete-Schalter deaktiviert nur die Vorschläge. Eine Pause löscht
+bereits gespeicherte Inhalte nicht.

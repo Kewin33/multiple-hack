@@ -21,6 +21,21 @@ def build_app(core) -> FastAPI:
     app = FastAPI(title="Workflow Copilot", docs_url=None, redoc_url=None)
     store = core.store
     sessions_ok: dict[str, str] = {}  # session cookie -> csrf token
+    from copilot.tasks import Tasks
+    tasks = Tasks(core)
+
+    @app.get("/api/v1/tasks")
+    def history():
+        return tasks.history()
+
+    @app.post("/api/v1/tasks")
+    def task(body: dict):
+        try:
+            if body.get("action") == "plan":
+                return tasks.plan(body.get("prompt"), body.get("id"))
+            return tasks.action(body.get("id"), body.get("action"))
+        except ValueError as exc:
+            err(400, "invalid_task", str(exc))
 
     def err(status, code, message="", details=None):
         raise HTTPException(status, {"error": {"code": code, "message": message or code, "details": details or {}}})
@@ -66,6 +81,18 @@ def build_app(core) -> FastAPI:
     @app.get("/api/v1/status")
     def status():
         return core.status()
+
+    @app.post("/api/v1/autocomplete/request")
+    def request_completion():
+        core.suggestions.request_completion()
+        return {"ok": True}
+
+    @app.post("/api/v1/settings/suggestions")
+    async def update_suggestions(request: Request):
+        try:
+            return core.suggestions.update(await request.json())
+        except ValueError as exc:
+            err(422, "invalid_suggestion_settings", str(exc))
 
     @app.post("/api/v1/sessions/{sid}/pause")
     def pause(sid: str):

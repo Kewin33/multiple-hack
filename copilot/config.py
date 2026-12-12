@@ -46,10 +46,10 @@ class Settings:
     port: int = 8790
     min_human_episodes: int = 2
     max_images_per_call: int = 6
-    analysis_min_interval_s: float = 6.0
+    analysis_min_interval_s: float = 2.0
     analysis_max_wait_s: float = 25.0
     buffer_retention_s: float = 600.0
-    quiet_input_s: float = 3.0
+    quiet_input_s: float = 1.5
 
     def __post_init__(self):
         kind = self.desktop_kind.strip().lower() or "auto"

@@ -57,6 +57,11 @@ technische Ausgestaltung. Änderungen hier datieren und in den Fachdateien nachf
 
 | Datum | Status | Entscheidung und Begründung |
 |---|---|---|
+| 12.12.2026 | Umgesetzt | Separater Browser-Zugriff über AT-SPI ohne Host-Aufzeichnung. Restart prüft beide neuen Fenster vor dem Austausch. |
+| 12.12.2026 | Umgesetzt | Bernsteinfarbener Workflow-Hinweis mit separater Freigabe. Lokale OCR und Vektorsuche für historische Textvorschläge in zugänglichen nativen X11-Feldern. Einrichtung in docs/02-techstack.md. |
+| 12.12.2026 | Umgesetzt | Spotlight startet in der Höhe des Punkts. Erkannte Abläufe sind unabhängig von Vorschlägen sichtbar. Kürzere Analyseintervalle und schnellere Agenteneingabe reduzieren Wartezeiten. |
+| 12.12.2026 | Bestätigt | Spotlight öffnet manuelle Aufgaben unabhängig von der Aufzeichnung. Gemeinsame Freigabe sichtbarer Schritte reduziert Unterbrechungen. Geänderte Pläne benötigen eine neue Freigabe. Aufzeichnung und Autocomplete sind anfangs aktiv. |
+| 12.12.2026 | Bestätigt | Getrennte Wartezeiten für Workflow-Hinweise und Inline-Vervollständigung. Der Autocomplete-Schalter in der Konsole lässt die Workflow-Erkennung aktiv. |
 | 12.12.2026 | Bestätigt | Automatische Desktop-Wahl für den normalen Start. Linux nutzt X11 direkt ohne Docker, andere Systeme behalten Docker. Explizite Auswahl bleibt möglich. |
 | 12.12.2026 | Bestätigt | Gesamten Linux-Desktop im Docker-Container beobachten; appübergreifend statt nur Browser |
 | 12.12.2026 | Bestätigt | Aktionen, Screenshots, Apps und Zeitstempel gemeinsam für Wiederholungen verwenden |

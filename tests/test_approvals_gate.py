@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from copilot.approvals.service import Approvals, Gate  # noqa: E402
+from copilot.suggestions import SuggestionSettings
 from copilot.config import Settings  # noqa: E402
 from copilot.memory.workflows import Memory  # noqa: E402
 from copilot.storage.db import Store, dumps, now_iso  # noqa: E402
@@ -115,6 +116,50 @@ class GateTests(Base):
 
     def state(self, pid):
         return self.store.one("SELECT notification, held_reason FROM proposals WHERE id=?", (pid,))
+
+    def test_suggestion_timers_and_switch_are_independent(self):
+        prefs = SuggestionSettings(self.store, Path(self.tmp.name), 1.5)
+        self.gate.suggestions = prefs
+        self.cap.last_human_input = time.monotonic() - 2
+        pid, _ = self.propose()
+        prefs.update({"workflow_idle_s": 20, "autocomplete_idle_s": 0.4, "autocomplete_enabled": True})
+        self.gate.tick()
+        self.assertEqual(tuple(self.state(pid)), ("held", "user_active"))
+        self.assertEqual(prefs.path.read_text(), '{"delay_ms": 400}')
+        prefs.update({"autocomplete_enabled": False})
+        self.assertEqual(prefs.path.read_text(), '{"delay_ms": 0}')
+        self.gate.tick()
+        self.assertEqual(tuple(self.state(pid)), ("held", "user_active"))
+        prefs.update({"workflow_idle_s": 0.5})
+        self.gate.tick()
+        self.assertEqual(self.state(pid)["notification"], "notified")
+        restored = SuggestionSettings(self.store, Path(self.tmp.name), 1.5)
+        self.assertEqual(restored.values, {"workflow_idle_s": 0.5, "autocomplete_idle_s": 0.4,
+                                           "autocomplete_enabled": False})
+
+    def test_pause_suspends_both_without_losing_preferences(self):
+        prefs = SuggestionSettings(self.store, Path(self.tmp.name), 1.5)
+        self.gate.suggestions = prefs
+        prefs.update({"autocomplete_enabled": True})
+        prefs.paused = self.cap.paused = True
+        prefs.publish()
+        pid, _ = self.propose()
+        self.gate.tick()
+        self.assertEqual(self.state(pid)["notification"], "held")
+        self.assertEqual(prefs.path.read_text(), '{"delay_ms": 0}')
+        prefs.paused = self.cap.paused = False
+        prefs.publish()
+        self.gate.tick()
+        self.assertEqual(self.state(pid)["notification"], "notified")
+        self.assertEqual(prefs.path.read_text(), '{"delay_ms": 1500}')
+
+    def test_bad_suggestion_settings_do_not_persist(self):
+        prefs = SuggestionSettings(self.store, Path(self.tmp.name), 1.5)
+        for invalid in [{}, {"autocomplete_enabled": "false"}, {"workflow_idle_s": True},
+                        {"autocomplete_idle_s": 0}, {"workflow_idle_s": 3601}, {"other": 1}]:
+            with self.assertRaises(ValueError):
+                prefs.update(invalid)
+        self.assertTrue(prefs.values["autocomplete_enabled"])
 
     def test_hold_while_typing_then_notify_once(self):
         pid, _ = self.propose()

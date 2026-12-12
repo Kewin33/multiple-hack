@@ -26,7 +26,7 @@ def xdotool_cmd(op, args):
     if op == "dclick":
         return ["sh", "-c", f"xdotool mousemove {args[0]} {args[1]} sleep 0.15 click --repeat 2 --delay 120 1"]
     if op == "type":
-        return ["xdotool", "type", "--delay", "60", "--", " ".join(args)]
+        return ["xdotool", "type", "--delay", "15", "--", " ".join(args)]
     if op in ("key", "hotkey"):
         return ["xdotool", "key", "--", "+".join(args) if op == "hotkey" else args[0]]
     if op == "scroll":

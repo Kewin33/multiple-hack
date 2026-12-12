@@ -184,3 +184,48 @@ bei Implementierung erneut versionsbezogen prüfen.
 - [SQLite WAL](https://www.sqlite.org/wal.html)
 - [Langfuse Observability](https://langfuse.com/docs/observability)
 - [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)
+
+### Semantische Vervollständigung einrichten
+
+Auf Linux x86-64 mit X11 werden Tesseract, englische Sprachdaten, xdotool,
+AT-SPI und GTK 3 für den System-Python benötigt. Unter Ubuntu beispielsweise
+python3-gi, gir1.2-atspi-2.0, gir1.2-gtk-3.0, at-spi2-core, xdotool,
+tesseract-ocr und tesseract-ocr-eng installieren. SQLite muss ladbare
+Erweiterungen unterstützen. Die Python-Abhängigkeiten liegen in uv.lock.
+
+Einmalig im Projektverzeichnis ausführen.
+
+```sh
+uv sync --frozen
+uv run --frozen python -m copilot.semantic
+```
+
+Das zweite Kommando lädt den Tokenizer und das quantisierte ONNX-Modell
+sentence-transformers/all-MiniLM-L6-v2 von Hugging Face in
+~/.cache/marble/minilm und prüft beide SHA-256-Prüfsummen.
+Die spätere Suche läuft lokal. Für deutsche OCR tesseract-ocr-deu
+installieren und MARBLE_OCR_LANG=eng+deu setzen. Das Modell ist vor allem
+für englische Textähnlichkeit geeignet. Der native Adapter setzt zugängliche
+Textfelder und eine funktionierende AT-SPI-Sitzung voraus. Bei Chromium
+kann --force-renderer-accessibility erforderlich sein. Der Docker-Modus
+nutzt auf dem Gast weiterhin die Testseiten-Erweiterung. Der native
+Adapter greift dort nicht auf den Host zu.
+
+### Separater Browser unter X11
+
+Für eine isolierte Aufzeichnung mit zusätzlicher Vervollständigung auf dem
+Browser-Display vor dem Wechsel des Displays die drei Variablen exportieren.
+
+```sh
+export MARBLE_BROWSER_DISPLAY="$DISPLAY"
+export MARBLE_BROWSER_XAUTHORITY="${XAUTHORITY:-}"
+export MARBLE_BROWSER_DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
+```
+
+Den nativen Backendprozess anschließend mit dem isolierten DISPLAY,
+XAUTHORITY und eigenem D-Bus starten. Der zusätzliche AT-SPI-Prozess gilt
+nur für fokussierte Web-Textfelder auf dem ursprünglichen Display. Er
+nutzt das vorhandene lokale Gedächtnis. Dort werden keine neuen
+Bildschirmaufnahmen erstellt. Bei Chrome unter chrome://accessibility
+Native accessibility API support, Web accessibility und Text metrics
+aktivieren oder Chrome mit --force-renderer-accessibility starten.
