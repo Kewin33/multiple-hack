@@ -26,10 +26,11 @@ class Telemetry:
 
         def send():
             try:
-                with self.client.start_as_current_observation(as_type="generation", name=name, model=model,
-                                                               input=input, metadata=metadata) as gen:
-                    gen.update(output=output, usage_details=usage)
-                    gen.update_trace(session_id=session_id)
+                from langfuse import propagate_attributes
+                with propagate_attributes(session_id=session_id):  # SDK v4/v5: trace attributes
+                    with self.client.start_as_current_observation(as_type="generation", name=name, model=model,
+                                                                   input=input, metadata=metadata) as gen:
+                        gen.update(output=output, usage_details=usage)
                 self.exported += 1
             except Exception as e:
                 self.error = f"export: {e}"
