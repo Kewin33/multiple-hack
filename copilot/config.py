@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -37,7 +38,7 @@ class Settings:
     openai_model: str = "gpt-6.2-astra"
     openai_reasoning_effort: str = "low"
     model_provider: str = "openai"  # openai | gemini (COPILOT_MODEL_PROVIDER)
-    desktop_kind: str = "docker"  # docker | native (COPILOT_DESKTOP)
+    desktop_kind: str = "auto"  # auto | docker | native (COPILOT_DESKTOP)
     langfuse_public_key: str = field(repr=False, default="")
     langfuse_secret_key: str = field(repr=False, default="")
     langfuse_base_url: str = "https://cloud.langfuse.com"
@@ -49,6 +50,14 @@ class Settings:
     analysis_max_wait_s: float = 25.0
     buffer_retention_s: float = 600.0
     quiet_input_s: float = 3.0
+
+    def __post_init__(self):
+        kind = self.desktop_kind.strip().lower() or "auto"
+        if kind == "auto":
+            kind = "native" if sys.platform == "linux" else "docker"
+        if kind not in {"native", "docker"}:
+            raise ValueError("COPILOT_DESKTOP must be auto, native or docker")
+        object.__setattr__(self, "desktop_kind", kind)
 
     @classmethod
     def load(cls) -> "Settings":

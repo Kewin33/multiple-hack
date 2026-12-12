@@ -60,7 +60,14 @@ einen gesonderten, auf den freigegebenen Plan begrenzten Ausführungskontext.
 
 Recorder, Provenienz, Analyse, Gedächtnis, Freigabe und Dashboard sind in beiden
 Betriebsarten gleich. Austauschbar ist nur das **Desktop-Backend** hinter
-`copilot/desktop/` (Konfiguration `COPILOT_DESKTOP=docker|native`).
+`copilot/desktop/` (Konfiguration `COPILOT_DESKTOP=auto|docker|native`).
+
+Beim Start mit `uv run python -m copilot` wählt `auto` unter Linux den nativen
+X11-Desktop, auf anderen Systemen Docker. Die native Aufnahme startet direkt
+mit dem Prozess. Nur eine für Testdaten vorgesehene X11-Sitzung verwenden.
+Unter Wayland oder ohne DISPLAY explizit `COPILOT_DESKTOP=docker` setzen.
+Ist der lokale Port 8080 belegt, erhält der native Demo-Server einen freien
+Loopback-Port. Die Docker-spezifischen E2E-Skripte bleiben auf Docker festgelegt.
 
 | Aspekt | Docker (Windows/macOS-Host, Demo) | Nativ (Linux-X11) |
 |---|---|---|

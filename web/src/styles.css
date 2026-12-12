@@ -232,3 +232,134 @@ aside div button + button:hover {
 aside div button {
   padding: 8px 12px;
 }
+.keyRow {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.keyRow label {
+  flex: 0 1 380px;
+  margin: 0;
+  min-width: 0;
+}
+.keyRow span,
+.keyRow button {
+  margin-top: 28px;
+}
+.keyRow span {
+  color: #14633c;
+}
+.keyRow input.configured {
+  opacity: 1;
+  background: #e4f7ec;
+  border-color: #288453;
+  color: #14633c;
+  -webkit-text-fill-color: #14633c;
+}
+.keyRow input {
+  letter-spacing: 0.12em;
+  user-select: none;
+}
+.keyRow input::placeholder {
+  letter-spacing: normal;
+}
+header button {
+  white-space: nowrap;
+}
+.livebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+  font-size: 14px;
+}
+.cases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  gap: 14px;
+}
+.cases button {
+  border-radius: 16px;
+  margin: 0;
+  padding: 16px 20px;
+  text-align: left;
+  background: #f5f5f2;
+  border-color: #ddd;
+}
+.cases button:first-child {
+  background: #111;
+  color: white;
+}
+.cases button:hover {
+  box-shadow: 0 0 0 2px #999;
+}
+.cases strong,
+.cases span {
+  display: block;
+}
+.cases strong {
+  font-size: 19px;
+  margin-bottom: 4px;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.guide {
+  margin-top: 14px;
+  font-size: 14px;
+}
+.guide summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.orb[data-activity] {
+  --glow: #56efb0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    circle,
+    #0b0b0c 48%,
+    color-mix(in srgb, var(--glow) 75%, transparent) 62%,
+    transparent 72%
+  );
+  transition: box-shadow 0.3s;
+}
+.orb[data-activity] img {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 3px 2px var(--glow),
+    0 0 9px 3px var(--glow);
+}
+.orb[data-activity="thinking"] {
+  --glow: #619dff;
+}
+.orb[data-activity="running"] {
+  --glow: #c293ff;
+}
+.orb[data-activity="thinking"] img,
+.orb[data-activity="running"] img {
+  animation: breathe 1.3s ease-in-out infinite alternate;
+}
+.orb[data-activity="error"] {
+  --glow: #ff535e;
+}
+.orb[data-activity="paused"] {
+  --glow: #9da4af;
+  color: white;
+}
+@keyframes breathe {
+  from {
+    box-shadow: 0 0 2px 1px var(--glow);
+  }
+  to {
+    box-shadow: 0 0 8px 6px var(--glow);
+  }
+}

@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import http.cookiejar
 import json
+from dataclasses import replace
 import sys
 import threading
 import time
@@ -23,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import uvicorn  # noqa: E402
 
 from copilot.api.server import build_app  # noqa: E402
+from copilot.config import Settings  # noqa: E402
 from copilot.core import Core  # noqa: E402
 from copilot.desktop import a11y  # noqa: E402
 
@@ -281,7 +283,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", choices=["a", "b", "edges"])
     a = ap.parse_args()
-    core = Core()
+    core = Core(replace(Settings.load(), desktop_kind="docker"))
     results = {}
     try:
         core.start(open_viewer=False)

@@ -1,6 +1,6 @@
 """Workflow Copilot CLI: `uv run python -m copilot`.
 
-Starts the Cua Linux desktop (pinned image) with the demo apps, the guest recorder,
+Starts native Linux X11 or a Cua Docker desktop with the demo apps, the guest recorder,
 the observer (Gemini standard API), the notification gate, the approval service,
 the executor and the local dashboard. Synthetic data only.
 """
@@ -25,18 +25,24 @@ def main():
     if sys.platform == "win32":
         sys.stdout.reconfigure(encoding="utf-8")
     core = Core()
-    print("Starte Linux-Desktop (Docker/Cua) ...", flush=True)
-    core.start(open_viewer=True, scenario=a.scenario)
+    native = core.settings.desktop_kind == "native"
+    if native:
+        print("Native Linux X11: recording this display. Use synthetic data only. Pause from the dashboard.", flush=True)
+    else:
+        print("Starting Docker/Cua desktop ...", flush=True)
+    core.start(open_viewer=not native, scenario=a.scenario)
     app = build_app(core)
     port = core.settings.port
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     threading.Thread(target=server.run, daemon=True).start()
     dash = f"http://127.0.0.1:{port}/api/v1/auth?code={core.bootstrap_code}"
-    print(f"Linux-Desktop (Viewer): {core.viewer_url}")
+    if core.viewer_url:
+        print(f"Linux-Desktop (Viewer): {core.viewer_url}")
     print(f"Copilot-Dashboard:      {dash}")
     print(f"Modell: {core.settings.model_provider}/{core.settings.model_name} · Telemetrie: {core.telemetry.status()['error'] or 'Langfuse aktiv'}")
     if not a.no_open:
-        webbrowser.open(core.viewer_url)
+        if core.viewer_url:
+            webbrowser.open(core.viewer_url)
         webbrowser.open(dash)
     stop_file = core.settings.data_dir / "STOP"
     stop_file.unlink(missing_ok=True)

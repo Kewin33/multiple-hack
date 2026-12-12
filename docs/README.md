@@ -57,6 +57,7 @@ technische Ausgestaltung. Änderungen hier datieren und in den Fachdateien nachf
 
 | Datum | Status | Entscheidung und Begründung |
 |---|---|---|
+| 12.12.2026 | Bestätigt | Automatische Desktop-Wahl für den normalen Start. Linux nutzt X11 direkt ohne Docker, andere Systeme behalten Docker. Explizite Auswahl bleibt möglich. |
 | 12.12.2026 | Bestätigt | Gesamten Linux-Desktop im Docker-Container beobachten; appübergreifend statt nur Browser |
 | 12.12.2026 | Bestätigt | Aktionen, Screenshots, Apps und Zeitstempel gemeinsam für Wiederholungen verwenden |
 | 12.12.2026 | Bestätigt | Confidence berücksichtigen; Absichten vermuten und bei Unsicherheit nachfragen |

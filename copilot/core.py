@@ -68,7 +68,7 @@ class Core:
             self.store.x("INSERT INTO desktop_instances VALUES(?,?,?,?,?,?,?,?,?,?)",
                          (self.desktop_id, self.desktop.box,
                           IMAGE.split("@")[-1] if self.desktop.kind == "docker" else "native-x11", self.desktop.epoch,
-                          ":1", self.desktop.resolution[0], self.desktop.resolution[1], now_iso(), None, "running"))
+                          getattr(self.desktop, "display", ":1"), self.desktop.resolution[0], self.desktop.resolution[1], now_iso(), None, "running"))
             self.store.x("UPDATE sessions SET status='ended', ended_at=? WHERE status='observing'", (now_iso(),))
             self.store.x("INSERT INTO sessions(id,desktop_id,started_at,status,model,config) VALUES(?,?,?,?,?,?)",
                          (self.session_id, self.desktop_id, now_iso(), "observing", self.settings.model_name,
@@ -140,16 +140,17 @@ class Core:
 
     def open_scenario(self, which: str):
         d = self.desktop
+        url = getattr(d, "demo_url", DEMO_URL)
         if which == "a":
             if not d.raise_window("Anfrageeingang"):
-                d.open_chromium(f"{DEMO_URL}/inbox", app=True)
+                d.open_chromium(f"{url}/inbox", app=True)
                 d.place_window("Anfrageeingang", 0, 0, 600, 720)
             if not d.raise_window("CRM"):
-                d.open_chromium(f"{DEMO_URL}/crm", app=True)
+                d.open_chromium(f"{url}/crm", app=True)
                 d.place_window("CRM", 600, 0, 600, 720)
         else:
             if not d.raise_window("Support Desk"):
-                d.open_chromium(f"{DEMO_URL}/support", app=True)
+                d.open_chromium(f"{url}/support", app=True)
                 d.place_window("Support Desk", 0, 0, 1200, 720)
 
     def demo_control(self, action: str):

@@ -7,7 +7,7 @@ change. Runs on the user's own X11 session (not Wayland). Input attribution:
 
 Screenshot and accessibility come from optional tools: ``xwd``/``convert`` (or ``import``)
 for pixels and ``cua`` for the accessibility tree. Without them capture reports gaps;
-nothing is guessed. Opt in with ``COPILOT_DESKTOP=native``. Synthetic data only.
+nothing is guessed. Default on Linux. Synthetic data only.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ import json
 import os
 import secrets
 import shutil
+import socket
 import subprocess
 import tempfile
 import threading
@@ -38,18 +39,20 @@ class NativeDesktop:
 
     def __init__(self, interactive: bool = True, on_event=None, demo_dir: Path | None = None,
                  harness_token: str | None = None):
-        if not os.environ.get("DISPLAY"):
-            raise RuntimeError("native mode needs an X11 session (DISPLAY is not set)")
+        if not os.environ.get("DISPLAY") or os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland":
+            raise RuntimeError("Native mode requires Linux X11. Use an X11 session or set COPILOT_DESKTOP=docker.")
         self.on_event = on_event or (lambda e: None)
         self.demo_dir = demo_dir
+        self.demo_url = f"http://127.0.0.1:{DEMO_PORT}"
         self.harness_token = harness_token or secrets.token_hex(16)
         self.epoch = uuid.uuid4().hex[:12]
-        self.box = f"native-{os.environ.get('DISPLAY')}"
+        self.display = os.environ["DISPLAY"]
+        self.box = f"native-{self.display}"
         self.viewer_url = None  # the user's own screen is the viewer
         self.resolution = RESOLUTION
         self._rec: subprocess.Popen | None = None
         self._demo: subprocess.Popen | None = None
-        self._browser: subprocess.Popen | None = None
+        self._browsers: list[subprocess.Popen] = []
         self._tmp = Path(tempfile.mkdtemp(prefix="copilot-native-"))
         self._dispatch_n = 0
         self.log = self._tmp / "dispatch.jsonl"
@@ -108,21 +111,31 @@ class NativeDesktop:
 
     def _start_demo_server(self):
         self.demo_dir.mkdir(parents=True, exist_ok=True)
+        # A local service may already own 8080. Never send the harness token to it.
+        with socket.socket() as probe:
+            try:
+                probe.bind(("127.0.0.1", DEMO_PORT))
+            except OSError:
+                probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        self.demo_url = f"http://127.0.0.1:{port}"
         self._demo = subprocess.Popen(["python3", str(ROOT / "guest/demo_server/server.py")],
                                       env={**os.environ, "DEMO_DATA_DIR": str(self.demo_dir),
                                            "DEMO_SEED": str(ROOT / "demo_data/seed.json"),
-                                           "DEMO_HARNESS_TOKEN": self.harness_token, "DEMO_PORT": str(DEMO_PORT)},
+                                           "DEMO_HARNESS_TOKEN": self.harness_token, "DEMO_PORT": str(port)},
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(30):
+            if self._demo.poll() is not None:
+                raise RuntimeError("Native demo server exited during startup")
             try:
-                urllib.request.urlopen(f"http://127.0.0.1:{DEMO_PORT}/crm", timeout=1)
+                urllib.request.urlopen(f"{self.demo_url}/crm", timeout=1)
                 return
             except Exception:
                 time.sleep(0.5)
         raise RuntimeError("demo server not ready")
 
     def harness(self, path: str, method: str = "GET") -> dict:
-        req = urllib.request.Request(f"http://127.0.0.1:{DEMO_PORT}{path}", method=method,
+        req = urllib.request.Request(f"{self.demo_url}{path}", method=method,
                                      headers={"X-Harness-Token": self.harness_token},
                                      data=b"" if method == "POST" else None)
         return json.loads(urllib.request.urlopen(req, timeout=10).read())
@@ -133,15 +146,18 @@ class NativeDesktop:
             raise RuntimeError("no chromium found")
         target = ["--app=" + url] if app else [url]
         profile = self._tmp / "profile"
-        self._browser = subprocess.Popen([exe, *(["--kiosk"] if kiosk else []), "--no-first-run",
+        browser = subprocess.Popen([exe, *(["--kiosk"] if kiosk else []), "--no-first-run",
                                           "--force-renderer-accessibility",
                                           "--disable-session-crashed-bubble", "--force-device-scale-factor=1",
                                           f"--user-data-dir={profile}", *target],
                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+        self._browsers.append(browser)
+
     def _wid(self, title_part: str) -> str:
-        return subprocess.run(["sh", "-c", f"xdotool search --name '{title_part}' 2>/dev/null | tail -1"],
-                              capture_output=True, text=True).stdout.strip()
+        matches = subprocess.run(["xdotool", "search", "--name", title_part],
+                                 capture_output=True, text=True).stdout.splitlines()
+        return matches[-1] if matches else ""
 
     def place_window(self, title_part: str, x: int, y: int, w: int, h: int, tries: int = 40):
         for _ in range(tries):
@@ -215,7 +231,7 @@ class NativeDesktop:
                               capture_output=True, text=True).stdout.strip()
 
     def stop(self):
-        for p in (self._rec, self._demo, self._browser):
+        for p in (self._rec, self._demo, *self._browsers):
             if p and p.poll() is None:
                 p.terminate()
         shutil.rmtree(self._tmp, ignore_errors=True)

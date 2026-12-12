@@ -11,6 +11,7 @@ the harness token, which the copilot backend never sees.
 import html
 import json
 import os
+import secrets
 import sqlite3
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -23,6 +24,8 @@ SEED = Path(os.environ.get("DEMO_SEED", "/opt/copilot/demo_data/seed.json"))
 HARNESS_TOKEN = os.environ.get("DEMO_HARNESS_TOKEN", "")
 CATEGORIES = ["Abrechnung", "Technik", "Vertragsänderung"]
 LOCK = threading.Lock()
+# One reversible save per app. A newer save, reset or restart invalidates the old form.
+LAST_SAVE = {}
 
 
 def db():
@@ -35,6 +38,7 @@ def init(reset=False):
     DATA.mkdir(parents=True, exist_ok=True)
     with LOCK, db() as con:
         if reset:
+            LAST_SAVE.clear()
             con.executescript("DROP TABLE IF EXISTS intake_messages; DROP TABLE IF EXISTS crm_drafts;"
                               "DROP TABLE IF EXISTS support_tickets;")
         con.executescript("""
@@ -101,6 +105,50 @@ def inbox(q):
                 f'<div class="split"><div class="list">{items}</div><div class="card">{detail}</div></div>')
 
 
+def remember(con, app, record_id, previous=None):
+    table = "crm_drafts" if app == "crm" else "support_tickets"
+    row = con.execute(f"SELECT * FROM {table} WHERE id=?", (record_id,)).fetchone()
+    LAST_SAVE[app] = (secrets.token_urlsafe(24), record_id, dict(row), previous)
+
+
+def undo(app, token):
+    with LOCK, db() as con:
+        saved = LAST_SAVE.get(app)
+        if not saved or not token.isascii() or not secrets.compare_digest(token, saved[0]):
+            return None
+        _, record_id, expected, previous = saved
+        con.execute("BEGIN IMMEDIATE")
+        table = "crm_drafts" if app == "crm" else "support_tickets"
+        row = con.execute(f"SELECT * FROM {table} WHERE id=?", (record_id,)).fetchone()
+        if not row or dict(row) != expected:
+            return None
+        if app == "crm":
+            con.execute("DELETE FROM crm_drafts WHERE id=?", (record_id,))
+        else:
+            con.execute("UPDATE support_tickets SET category=?,updated_at=? WHERE id=?",
+                        (previous["category"], previous["updated_at"], record_id))
+        del LAST_SAVE[app]
+        return record_id
+
+
+def undo_form(app, q):
+    with LOCK:
+        saved = LAST_SAVE.get(app)
+    if not saved or saved[1] != q.get("saved", [""])[0]:
+        return ""
+    return f"""<form id="undo" action="/{app}/undo" method="post">
+    <input type="hidden" name="token" value="{saved[0]}">
+    <button type="submit">Rückgängig · Ctrl+Shift+Z</button></form>""" + """
+    <script>
+    document.addEventListener('keydown', event => {
+      if (event.repeat || event.altKey || event.metaKey || !event.ctrlKey || !event.shiftKey ||
+          event.key.toLowerCase() !== 'z' || event.target.closest('input, textarea, [contenteditable]')) return;
+      event.preventDefault();
+      document.getElementById('undo').requestSubmit();
+    });
+    </script>"""
+
+
 def crm(q, notice=""):
     with db() as con:
         drafts = con.execute("SELECT * FROM crm_drafts ORDER BY created_at DESC, id DESC").fetchall()
@@ -115,7 +163,7 @@ def crm(q, notice=""):
         <label for="company">Firma</label><input type="text" id="company" name="company" autocomplete="off">
         <label for="concern">Anliegen</label><textarea id="concern" name="concern"></textarea>
         <button type="submit">Entwurf speichern</button>
-      </form></div>
+      </form>{undo_form("crm", q)}</div>
       <h3>Gespeicherte Entwürfe</h3><table><tr><th>ID</th><th>Name</th><th>Firma</th><th>Anliegen</th></tr>{rows}</table>""")
 
 
@@ -134,7 +182,7 @@ def support(q, notice=""):
       <form method="post" action="/support/assign"><input type="hidden" name="id" value="{t["id"]}">
         <fieldset style="border:0;padding:0;margin-top:14px"><legend><b>Kategorie zuordnen</b></legend><div class="radio">
         {"".join(f'<label><input type="radio" name="category" value="{c}" {"checked" if c == t["category"] else ""}> {c}</label>' for c in CATEGORIES)}
-        </div></fieldset><button type="submit">Zuordnung speichern</button></form>"""
+        </div></fieldset><button type="submit">Zuordnung speichern</button></form>{undo_form("support", q)}"""
     return page(f"Support Desk – {t['id'] if t else ''}", "#6b3fa0", "Support Desk",
                 f'<div class="split"><div class="list">{items}</div><div class="card">{detail}</div></div>')
 
@@ -167,10 +215,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(inbox(q))
         if u.path == "/crm":
             n = q.get("saved", [""])[0]
-            return self.send(crm(q, f"Entwurf gespeichert: {n}" if n else ""))
+            return self.send(crm(q, f"Entwurf gespeichert: {n}" if n else ("Rückgängig gemacht" if "undone" in q else "")))
         if u.path == "/support":
             n = q.get("saved", [""])[0]
-            return self.send(support(q, f"Zuordnung gespeichert: {n}" if n else ""))
+            return self.send(support(q, f"Zuordnung gespeichert: {n}" if n else ("Rückgängig gemacht" if "undone" in q else "")))
         if u.path == "/__harness/state" and self.harness_ok():
             with db() as con:
                 state = {t: [dict(r) for r in con.execute(f"SELECT * FROM {t}")]
@@ -182,6 +230,12 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         n = int(self.headers.get("Content-Length") or 0)
         form = {k: v[0] for k, v in parse_qs(self.rfile.read(n).decode("utf-8")).items()}
+        if u.path in ("/crm/undo", "/support/undo"):
+            app = u.path.split("/")[1]
+            rid = undo(app, form.get("token", ""))
+            if not rid:
+                return self.send("Dieser Vorgang kann nicht mehr rückgängig gemacht werden.", 409)
+            return self.redirect(f"/{app}?undone=1" + (f"&id={rid}" if app == "support" else ""))
         if u.path == "/crm/drafts":
             with LOCK, db() as con:
                 k = con.execute("SELECT COUNT(*) FROM crm_drafts").fetchone()[0] + 1
@@ -189,13 +243,18 @@ class Handler(BaseHTTPRequestHandler):
                 con.execute("INSERT INTO crm_drafts(id,name,company,concern) VALUES(?,?,?,?)",
                             (did, form.get("name", "").strip(), form.get("company", "").strip(),
                              form.get("concern", "").strip()))
+                remember(con, "crm", did)
             return self.redirect(f"/crm?saved={did}")
         if u.path == "/support/assign":
             tid, cat = form.get("id", ""), form.get("category", "")
             if cat in CATEGORIES:
                 with LOCK, db() as con:
+                    previous = con.execute("SELECT * FROM support_tickets WHERE id=?", (tid,)).fetchone()
+                    if not previous:
+                        return self.send("Kein Ticket.", 404)
                     con.execute("UPDATE support_tickets SET category=?, updated_at=strftime('%Y-%m-%dT%H:%M:%SZ','now') "
                                 "WHERE id=?", (cat, tid))
+                    remember(con, "support", tid, dict(previous))
             return self.redirect(f"/support?id={tid}&saved={tid}")
         if u.path == "/__harness/reset" and self.harness_ok():
             init(reset=True)

@@ -151,7 +151,7 @@ Frontend, Beispielen, Git oder Logs.
 | `OPENAI_API_KEY` | Standard-Beobachtermodell. Die `.env` hat Vorrang vor einer globalen Shell-Variable (z. B. `ollama`); Endpunkt fest `api.openai.com` |
 | `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT` | Standard `gpt-6.2-astra`, `low` |
 | `COPILOT_MODEL_PROVIDER` | `openai` (Standard, wenn Schlüssel vorhanden) oder `gemini` |
-| `COPILOT_DESKTOP` | `docker` (Standard) oder `native` |
+| `COPILOT_DESKTOP` | `auto` (Standard, Linux nativ über X11, sonst Docker), `docker` oder `native` |
 | geplante Puffer-/Speicher-/Kostenlimits | konkrete Werte noch offen |
 | geplantes Desktop-Image, Display-Auflösung und Datenverzeichnis | reproduzierbare Linux-Gast-Konfiguration |
 | Cua-Sessiontoken und zugewiesener Viewer-Port | pro Start erzeugen/ermitteln, nicht als Provider-Key behandeln |

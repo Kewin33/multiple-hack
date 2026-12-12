@@ -8,11 +8,13 @@ of the old desktop epoch, then starts a fresh core (new container, new epoch).
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from copilot.config import Settings  # noqa: E402
 from copilot.core import Core  # noqa: E402
 from copilot.storage.db import new_id, now_iso  # noqa: E402
 
@@ -31,7 +33,7 @@ def snapshot(core):
 
 def main():
     res = {}
-    core = Core()
+    core = Core(replace(Settings.load(), desktop_kind="docker"))
     core.start(open_viewer=False)
     time.sleep(2)
     before = snapshot(core)
@@ -57,7 +59,7 @@ def main():
     core.stop()                    # container removed (temporary file system gone)
     time.sleep(2)
 
-    core2 = Core()
+    core2 = Core(replace(Settings.load(), desktop_kind="docker"))
     core2.start(open_viewer=False)
     time.sleep(4)
     after = snapshot(core2)
