@@ -1,39 +1,47 @@
 # Projektplanung
 
-**Status:** erster Planungsvorschlag; Produktwahl und Architektur noch nicht bestätigt.
+**Stand: 12. Dezember 2026.** Produktrichtung vom Nutzer vorgegeben; technische
+Ausgestaltung ist ein Planungsentwurf, noch keine implementierte Funktion.
 
 ## Dokumente
 
-1. [Problem und Ziel](01-problem-und-ziel.md) — Was fordert der Hackathon wirklich?
-2. [Lösungsideen](02-loesungsideen.md) — Welche Erfahrungen können wir bauen?
-3. [Designentscheidungen](03-designentscheidungen.md) — Was müssen wir entscheiden?
-4. [MVP und Demo](04-mvp-und-demo.md) — Wie wird aus der Idee eine überprüfbare Demo?
+1. [Problem und Ziel](01-problem-und-ziel.md) — Repetitive Arbeit erkennen und passend übernehmen.
+2. [Lösungsideen](02-loesungsideen.md) — Gewählte Produkterfahrung und Notepad-Beispiel.
+3. [Designentscheidungen](03-designentscheidungen.md) — Vorgaben, Empfehlungen und offene Fragen.
+4. [MVP und Demo](04-mvp-und-demo.md) — Umsetzungsschritte und überprüfbare Abnahme.
+5. [Action Chain und Analyse](05-action-chain-und-analyse.md) — Datenfluss und technische Verträge.
 
 Alle Dokumente sind über [AGENTS.md](../AGENTS.md) in den Agentenkontext eingebunden.
 Neue Dokumente müssen in beiden Verzeichnissen registriert werden.
 
-## Kurzfassung
+## Gewählte Richtung
 
-**Empfehlung:** einen kontextbewussten Task Copilot bauen, zunächst für das Routing
-von Einkaufsanfragen im vorhandenen Übungsdesktop.
+> **Du machst deine Arbeit. Der Agent erkennt wiederkehrende Abläufe und bietet an,
+> sie für dich zu übernehmen.**
 
-Der Agent bemerkt einen geeigneten Entscheidungspunkt, erklärt einen konkreten
-Vorschlag, fragt bei fehlendem Kontext und führt eine bestätigte Aktion über die
-Oberfläche aus. Während die Person arbeitet oder Hilfe ablehnt, bleibt er still.
+`Beobachten → Action Chain speichern → Muster durch LLM analysieren →
+Automatisierung vorschlagen → übernehmen → Ergebnis prüfen`
 
-Der Unterschied zur bestehenden Demo soll vor allem die Zusammenarbeit sein:
-**gutes Timing + nachvollziehbare Entscheidung + sichtbare Übergabe + überprüftes Ergebnis.**
+Leitbeispiel: Text aus einem Notepad in ein anderes kopieren, ein `a` hinzufügen
+und speichern. Das System soll die wiederkehrende Struktur erkennen, während
+Textinhalte und Dokumente variieren können.
 
-## Als Nächstes entscheiden
+Die frühere Empfehlung „Task Copilot für Einkaufs-Routing“ ist damit abgelöst.
+Einkaufs- und Rechnungsbeispiele im Repository bleiben technische Ausgangspunkte.
 
-- Bleiben wir beim Einkauf oder wählen wir Rechnungs-Follow-ups?
-- Ist der Desktop selbst Teil unseres Produktversprechens oder genügt der Browser?
-- Wie viel Zeit und wie viele Personen stehen zur Verfügung?
-- Soll die Demo auf Deutsch oder Englisch präsentiert werden?
+## Noch zu entscheiden
+
+- Echte native Texteditoren auf welchem Desktop oder zwei kontrollierte Demo-Editoren?
+- Was wird kopiert: Auswahl, Zeile oder gesamtes Dokument?
+- Wo kommt `a` hin, und wird der Zieltext ergänzt oder ersetzt?
+- Welche Zieldatei wird gespeichert, und wie behandeln wir vorhandenen Inhalt?
+- Welcher Recorder liefert menschliche Eingaben und zugehörigen Bildschirmkontext?
+
+Diese Fragen blockieren die Dokumentation nicht. Vor Ausführung müssen Text- und
+Speichersemantik eindeutig feststehen.
 
 ## Pflege
 
-Quellbelege stehen bei den jeweiligen Aussagen. Empfehlungen sind keine beschlossenen
-Anforderungen. Nach einer Entscheidung zuerst das Entscheidungsregister aktualisieren,
-danach MVP und Umsetzung daran ausrichten. Den Ist-Zustand nur nach Verifikation ändern.
-
+Nutzervorgaben, technische Vorschläge und verifizierten Ist-Zustand getrennt halten.
+Beschlüsse mit Datum und Begründung im Entscheidungsregister festhalten.
+Die Dokumentation beschreibt das Ziel; sie behauptet keine bereits fertige Mustererkennung.

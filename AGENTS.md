@@ -3,8 +3,11 @@
 ## Projekt und Ziel
 
 Dieses Repository ist die Grundlage für den Make It Hackathon, Marble Computer-Use Track.
-Wir planen einen Agenten, der im Arbeitskontext hilft, gezielt nachfragt und bei
-unpassendem Timing still bleibt. Die Produkt- und Architekturwahl ist noch offen.
+Die gewählte Produktrichtung ist ein Agent für repetitive Desktop-Arbeit:
+Er speichert beobachtete Action Chains, lässt ein LLM Automatisierungsmöglichkeiten
+analysieren und bietet die Übernahme wiederkehrender Abläufe an.
+Leitbeispiel: Text von einem Notepad in ein anderes kopieren, ein `a` hinzufügen
+und speichern. Technische Architektur und genaue Text-/Speichersemantik sind noch offen.
 
 ## Verbindlicher Planungskontext
 
@@ -15,9 +18,10 @@ Alle Planungsdokumente in `docs/` gehören zum Projektkontext dieser `AGENTS.md`
 |---|---|
 | [docs/README.md](docs/README.md) | Einstieg, Status, Lesereihenfolge und Pflege |
 | [docs/01-problem-und-ziel.md](docs/01-problem-und-ziel.md) | Briefing, vorhandene Grundlage, Problem und Erfolgskriterien |
-| [docs/02-loesungsideen.md](docs/02-loesungsideen.md) | Produktideen, Abwägungen und empfohlene MVP-Richtung |
+| [docs/02-loesungsideen.md](docs/02-loesungsideen.md) | Gewählte Produkterfahrung, Notepad-Beispiel und Scope |
 | [docs/03-designentscheidungen.md](docs/03-designentscheidungen.md) | Offene Entscheidungen, Vorschläge und Konsequenzen |
 | [docs/04-mvp-und-demo.md](docs/04-mvp-und-demo.md) | Umsetzungsschritte, Demoablauf und Abnahmeszenarien |
+| [docs/05-action-chain-und-analyse.md](docs/05-action-chain-und-analyse.md) | Aufzeichnung, Speicherung, Musteranalyse, LLM-Ausgabe und Ausführung |
 
 ### Dokumentation aktuell halten
 
@@ -38,5 +42,11 @@ Alle Planungsdokumente in `docs/` gehören zum Projektkontext dieser `AGENTS.md`
 - `.env` bleibt lokal. Keine Schlüssel oder echten Kundendaten in Dokumentation oder Beispielen.
 - Demo und Entwicklung verwenden synthetische Daten.
 - Replay, manuellen Desktop und tatsächliche Agentenausführung ausdrücklich unterscheiden.
+- Die früher vorgeschlagene Einkaufs-Demo ist durch die Action-Chain-Richtung abgelöst.
+- Rohereignisse, normalisierte Action Chains, erkannte Muster und ausführbare Pläne trennen.
+- LLM-Vorschläge sind Hypothesen mit Belegen; keine erfundenen Beobachtungen oder allgemeine
+  Automatisierbarkeit aus einer einzigen Demonstration behaupten.
+- Aufzeichnungen von Menschen und Agenten unterscheiden; eigene Agentenaktionen nicht als
+  neue menschliche Wiederholungen zählen.
 - Behauptungen über Fertigstellung durch passende Prüfungen belegen; offene Punkte offen lassen.
 

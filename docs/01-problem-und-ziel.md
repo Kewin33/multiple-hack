@@ -1,75 +1,71 @@
 # Problem und Ziel
 
-## 1. Was ist die Aufgabe?
+## Hackathon-Bezug
 
-Laut [Hackathon-Briefing](../README.md) sollen wir einen Computer-Use-Agenten bauen,
-der dort lebt, wo Menschen bereits arbeiten: auf dem Desktop oder im Browser.
-Er soll zeigen, wann er helfen und wann er still bleiben sollte.
-Der konkrete Workflow und die Oberfläche sind frei wählbar.
+Das [Briefing](../README.md) verlangt einen Computer-Use-Agenten, der dort hilft,
+wo Menschen arbeiten, und erkennt, wann Hilfe passend oder störend ist.
 
-**Unsere Problemformulierung:** Menschen müssen bei wiederkehrender Wissensarbeit
-zwischen Routineklicks und kontextabhängigen Entscheidungen wechseln. Ein Agent
-könnte die Ausführung übernehmen, kennt aber weder automatisch die Absicht noch
-die richtige Fachregel oder den passenden Moment für eine Unterbrechung.
+Unsere Antwort darauf: **wiederkehrende Arbeit aus beobachteten Aktionen erkennen
+und ihre Übernahme am passenden Moment anbieten.**
+Die Mustererkennung liefert den Anlass für Hilfe; Arbeitsphase und Nutzerreaktion
+bestimmen, ob der Agent jetzt einen Hinweis zeigen soll.
 
-Ein Chat, dem man jede Aufgabe erneut erklären muss, adressiert dieses Problem
-nur teilweise. Ein ungefragt klickender Agent kann wiederum Vertrauen zerstören.
+## Nutzerproblem
 
-## 2. Drei getrennte Herausforderungen
+Menschen wiederholen kleine Arbeitsabläufe, deren manuelle Ausführung einfacher
+erscheint als das Einrichten eines Makros: Fenster wechseln, Text kopieren,
+anpassen und speichern. Ein Chat-Assistent verlangt dafür eine erneute Beschreibung.
+Unser Agent soll die bereits ausgeführte Arbeit als Ausgangspunkt nutzen.
 
-| Herausforderung | Leitfrage | Beobachtbares Verhalten |
+### Konkretes Beispiel des Nutzers
+
+1. Inhalt aus einem Notepad kopieren.
+2. In einem anderen Notepad einfügen.
+3. Ein `a` hinzufügen.
+4. Speichern.
+
+Diese Action Chain wird gespeichert. Ein LLM analysiert, ob der Ablauf oder
+Teile davon automatisierbar sind. Bei ähnlichen weiteren Durchläufen soll es
+Konstanten, variable Eingaben und mögliche Ausnahmen unterscheiden.
+
+## Vier getrennte Aufgaben
+
+| Aufgabe | Leitfrage | Erwartetes Ergebnis |
 |---|---|---|
-| Timing | Ist jetzt Hilfe erwünscht und nützlich? | Kein Hinweis mitten in einer Eingabe; Ablehnung respektieren |
-| Urteil | Reichen die sichtbaren Informationen für einen Vorschlag? | Fehlende Regel gezielt erfragen, statt aus alten Klicks zu raten |
-| Ausführung | Hat der Agent die richtige Änderung tatsächlich vorgenommen? | Richtigen Fall bearbeiten und gespeichertes Ergebnis zurücklesen |
+| Erfassen | Was hat die Person tatsächlich gemacht? | Geordnete, dauerhaft gespeicherte Ereignisse mit Kontext |
+| Verstehen | Welche Struktur wiederholt sich? | Muster mit referenzierten Beispielen und offenen Annahmen |
+| Timing | Ist jetzt ein guter Übergabepunkt? | Hinweis nach Abschluss, nicht mitten in der Eingabe |
+| Übernehmen | Funktioniert das Muster auch mit neuem Inhalt? | Begrenzte UI-Ausführung mit geprüftem Text und Speicherziel |
 
-**Wichtige Trennung:** Inaktivität bedeutet nicht automatisch Zustimmung.
-Eine frühere Einzelfallentscheidung ist nicht automatisch eine allgemeine Regel.
+Ein einzelner Durchlauf kann einen Automatisierungskandidaten zeigen, aber noch
+keine Wiederholung beweisen. Ähnliche Klickpositionen beweisen weder dieselbe
+Aufgabe noch dieselbe Absicht.
 
-## 3. Was haben wir bereits?
+## Vorhandene Grundlage und Lücke
 
-### Rechnungs-Follow-up
+- [Desktop-Starter](../starter/openai_first_run.py): vorhandener Pfad für
+  Beobachten, Klicken, Rückfragen und eine begrenzte Einkaufs-Demo.
+- [Browser-Starter](../starter/first_run.py): vorhandener UI-Checkpoint.
+- [Beispieldaten](../data/invoice-follow-up/workflow.json) und
+  [Einkaufsworkflow](../data/purchase-routing/workflow.json): Inspiration für Abläufe.
+- [Starter-Tests](../tests/test_openai_first_run.py): keine Abnahme der neuen Produktrichtung.
 
-- [Oberfläche](../app/index.html): überfällige Rechnungen, Kundenantworten,
-  Erinnerungsentwurf und Follow-up-Datum.
-- [Workflow](../data/invoice-follow-up/workflow.json): nach dem Lesen der Antwort
-  entweder einen Entwurf erstellen oder ein Follow-up planen.
-- Beide Verzweigungen haben `condition: null`: Die Entscheidungslogik ist bewusst offen.
-- [Browser-Starter](../starter/first_run.py): öffnet einen Fall, liest die Antwort,
-  macht einen Screenshot und hält vor einer Änderung an.
+Die vorhandenen Starter sind kein allgemeiner Recorder menschlicher
+Desktop-Eingaben. Aufzeichnung, persistierte Chains, Normalisierung, LLM-Analyse,
+Musterverwaltung und Texteditor-Ausführung müssen für dieses Ziel ergänzt werden.
+Die bestehenden Klickgrenzen der Einkaufs-Demo sind nicht auf Editoren übertragbar.
 
-Das Beispiel unterscheidet eine vage Zusage („soon“) von einem konkreten Datum.
-Wann daraus eine Erinnerung oder ein Follow-up werden soll, braucht eine festgelegte
-Fachregel. Relative Datumsangaben und historische Beispieldaten benötigen einen
-expliziten Demo-Zeitbezug.
+## Erfolgskriterien
 
-### Einkaufs-Routing
+- Ein tatsächlich vorgemachter Ablauf wird gespeichert und später erneut analysiert.
+- Mehrere ähnliche Durchläufe mit unterschiedlichen Inhalten ergeben einen
+  belegten Kandidaten, statt nur ein hart codiertes Notepad-Makro auszulösen.
+- Das System benennt Quelle, Ziel, Transformation, Speicheraktion und Unklarheiten.
+- Eine neue Eingabe wird nach bestätigter Regel verarbeitet; der Demo-Text wird
+  nicht einfach wiederholt.
+- Menschliche Eingaben und Agentenaktionen werden getrennt gezählt.
+- Der Hinweis kommt an einer Aufgabengrenze; „Später“ wird respektiert.
+- Erfolg bedeutet nachgewiesenen Zielinhalt und gespeicherten Zustand,
+  nicht nur gesendete Tastendrücke.
 
-- [Fälle](../app/purchase/cases.json): Betrag, Budget und Lieferantenstatus.
-- [Workflow](../data/purchase-routing/workflow.json): Budget und Lieferanten prüfen,
-  Ziel-Queue wählen, gespeichertes Ergebnis verifizieren.
-- [Desktop-Starter](../starter/openai_first_run.py): Screenshot, eingeschränkte Klicks,
-  Rückfrage an die Person und Live- beziehungsweise Replay-Pfad.
-- Zusätzlich existiert ein interaktiver manueller Desktop-Modus.
-- [Vorhandene Tests](../tests/test_openai_first_run.py) prüfen Starter-Verhalten mit Mocks;
-  sie belegen noch keine reale Ende-zu-Ende-Agentenleistung.
-
-## 4. Was fehlt zur Produktdemo?
-
-Das gelesene Starter-Verhalten liefert noch keine kontextabhängige Hinweislogik,
-keine integrierte Übergabeoberfläche und keine bestätigte allgemeine Routing-Policy.
-Genau dort liegt unser sinnvoller eigener Beitrag.
-
-## 5. Vorgeschlagene Erfolgskriterien
-
-Keine offiziellen Jurykriterien, sondern unsere geplanten Abnahmekriterien:
-
-- Die Person muss den Fall nicht noch einmal vollständig in einen Chat kopieren.
-- Ein Vorschlag nennt sichtbare Fakten und die verwendete Regel.
-- Ein mehrdeutiger Fall löst eine konkrete Rückfrage aus.
-- Die Demo zeigt ausdrücklich einen Moment ohne Unterbrechung.
-- Eine akzeptierte Aktion endet mit sichtbarem, überprüftem Ergebnis.
-- Ablehnung, Fallwechsel und Abbruch verhindern veraltete Aktionen.
-- In einer kleinen definierten Testsuite messen wir falsche Hinweise,
-  unnötige Rückfragen, erfolgreiche Ausführungen und Zeit bis zum Vorschlag.
-
+Diese Kriterien sind unsere Projektziele, keine behaupteten offiziellen Jurykriterien.

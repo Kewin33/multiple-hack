@@ -1,104 +1,108 @@
 # MVP und Demo
 
-Dieser Plan setzt die vorgeschlagene Richtung „Task Copilot für Einkauf“ voraus.
-Er startet erst nach Bestätigung der wesentlichen Entscheidungen D01–D08.
-Zeitbudget und Teamgröße sind noch unbekannt; deshalb Reihenfolge statt erfundener Termine.
+**Status:** Planungsentwurf für die gewählte Action-Chain-Richtung.
+Die Ergebnisbeispiele setzen die noch zu bestätigende Textsemantik aus
+[Lösungsideen](02-loesungsideen.md) voraus.
 
-## MVP-Umfang
+## Umsetzung in vertikalen Schritten
 
-- Eine Übungsoberfläche, ein Workflow, ein aktiver Fall.
-- Sichtbare Fakten lesen und eine explizite Demo-Policy anwenden.
-- Kontextabhängigen Hinweis oder gezielte Rückfrage anzeigen.
-- Übernehmen, korrigieren und zurückstellen.
-- Eine bestätigte Routing-Aktion ausführen und Ergebnis verifizieren.
-- Abbruch und Fallwechsel korrekt behandeln.
+### 1. Aufzeichnung technisch beweisen
 
-Später: dauerhaftes Lernen, mehrere Apps, Sprachsteuerung, umfangreiche
-Workflow-Erkennung und autonome Stapelverarbeitung.
+- Einen Desktop und zwei Editor-Dokumente auswählen.
+- Menschlichen Ablauf inklusive Fensterwechsel, Kopieren, Einfügen, `a` und
+  Save-Versuch mit geordneten Ereignissen und Zustandsbelegen erfassen.
+- Recorder für menschliche Eingabe und Executor für Agenteneingabe getrennt prüfen.
+- Noch offene Text- und Speichersemantik vor schreibender Ausführung festlegen.
 
-## Umsetzung in überprüfbaren Schritten
+**Ergebnis:** Eine tatsächlich aufgezeichnete Chain, nicht eine handgeschriebene
+Liste, die als Aufnahme präsentiert wird.
 
-### 1. Grundpfad und Fachregeln festlegen
+### 2. Chain speichern und wieder einlesen
 
-- Desktop-Starter und vorhandene Fälle auf dem Demo-Rechner prüfen.
-- Replay und Live-Ausführung getrennt prüfen und kennzeichnen.
-- Ziel-Queue für jede Fallklasse fachlich festlegen.
-- Bei technischem Blocker früh über den Browser-Pfad entscheiden.
+- Sitzung explizit starten/beenden; Chain zunächst manuell abgrenzen.
+- Rohereignisse und normalisierte Aktionen mit gemeinsamen Beleg-IDs speichern.
+- Nach Neustart dieselbe Chain laden können.
+- Unvollständige Aufnahmen und fehlende Zustandsbelege markieren.
 
-**Fertig, wenn:** Ein Fall lässt sich durchgängig lesen, routen und verifizieren;
-die Demo-Policy und die Umgebungsentscheidung sind dokumentiert.
+**Ergebnis:** Persistierte, nachvollziehbare Eingabe für die Analyse.
 
-### 2. Zuerst eine vollständige Übergabe
+### 3. LLM-Analyse ohne Ausführung
 
-- Einen bekannten Fall lesen.
-- Vorschlag mit Fakten, Ziel-Queue und Fall-ID zeigen.
-- Bestätigung erfassen, Aktion ausführen, Ergebnis zurücklesen.
+- Drei menschliche Durchläufe mit unterschiedlichen Texten sammeln.
+- Ähnliche Aktionsfolgen gruppieren und dem LLM die gespeicherten Chains geben.
+- Strukturierte Ausgabe prüfen: Muster, Variablen, Transformation, Belege,
+  Voraussetzungen, offene Fragen und Ausführbarkeit.
+- Gegenbeispiele mit fehlendem Save oder wechselndem Suffix hinzufügen.
 
-**Fertig, wenn:** Die Person den Fall nicht neu erklären muss und das Ergebnis
-in der Arbeitsoberfläche sichtbar ist.
+**Ergebnis:** Belegter Automatisierungsvorschlag oder begründete Rückfrage;
+eine Analyse kann keine UI-Aktion direkt auslösen.
 
-### 3. Timing ergänzen
+### 4. Vorschlag und einen neuen Durchlauf verbinden
 
-- Erkennbare Prüfschritte und aktive Eingabe als Signale nutzen.
-- Hinweis nur für einen passenden, stabilen Kontext anzeigen.
-- „Später“ unterdrückt Wiederholungen im selben Kontext.
-- Signale, die nur die Demo-App liefert, ausdrücklich als solche dokumentieren;
-  keine allgemeine Desktop-Erkennung behaupten.
+- Hinweis an einer Aufgabengrenze zeigen.
+- Konkrete Quelle/Zieldatei und Vorschau darstellen.
+- Bestätigten Plan mit bisher ungesehenem Quelltext über die UI ausführen.
+- Zieltext und gespeicherte Datei prüfen; Status sichtbar melden.
 
-**Fertig, wenn:** Sowohl ein hilfreicher Hinweis als auch bewusstes Stillbleiben
-reproduzierbar demonstriert werden können.
+**Ergebnis:** Beobachtete Routine funktioniert für eine neue Eingabe.
 
-### 4. Mehrdeutigkeit und Unterbrechungen
+### 5. Timing und Unterbrechung abschließen
 
-- Fehlende Policy gezielt erfragen.
-- Korrektur nur auf den freigegebenen Fall anwenden.
-- Veraltete Vorschläge bei Fallwechsel verwerfen.
-- Bei unklarem Ausführungsergebnis anhalten und den Zustand anzeigen.
+- Keine Hinweise während Eingaben; „Später“ respektieren.
+- Bei Fenster-, Dokument- oder Inhaltswechsel Vorschau invalidieren.
+- Bei Nutzereingabe pausieren.
+- Bei unklarem Save-Zustand anhalten statt Erfolg behaupten oder blind wiederholen.
+- Agenteneingaben aus der menschlichen Muster-Evidenz ausschließen.
 
-**Fertig, wenn:** Die Szenarien unten bestehen.
+**Ergebnis:** Nicht nur der Happy Path, sondern auch Stillbleiben und Abbruch
+sind reproduzierbar demonstrierbar.
 
-### 5. Demo stabilisieren
+## Abnahmekriterien
 
-- Synthetische Fälle und Ausgangszustände reproduzierbar zurücksetzen.
-- Ereignisse und Ergebnisse für die Abnahme erfassen.
-- Live-Probe durchführen; Replay-Fallback klar beschriften.
-- README-Startanweisungen an die tatsächlich gebaute Lösung anpassen.
+Alle Kriterien sind **erforderlich**; Status derzeit **ungeprüft**.
+Ausführungstests verwenden ausschließlich synthetische, zurücksetzbare Testdateien.
 
-## Vorgeschlagene Abnahmeszenarien
+| ID | Ausgangslage und Auslöser | Erwartetes Ergebnis / auszuschließender Effekt | Nachweis |
+|---|---|---|---|
+| AC-001 | Mensch führt die Notepad-Routine aus und beendet die Aufnahme | Ereignisreihenfolge und Quell-/Zielkontext sind gespeichert; Reload erhält IDs und Inhalte | Aufnahmeprotokoll und Persistenztest |
+| AC-002 | Drei vergleichbare menschliche Chains mit verschiedenen Texten werden analysiert | Kandidat referenziert echte Belege, parametrisiert den Text und schlägt `a` als Suffix vor; nicht bloß Replay eines festen Texts | Schema-/Referenzprüfung plus Review gegen die Aufnahmen |
+| AC-003 | Erst eine Chain oder widersprüchliche Suffixe liegen vor | Kein unbelegter Wiederholungsnachweis; Widerspruch wird als Variable oder offene Frage behandelt, nicht still vereinheitlicht | Gegenbeispiel-Suite und Prüfung der Modellantwort |
+| AC-004 | Kandidat ist bereit, Person tippt oder wählt „Später“ | Kein Hinweis während Eingabe; keine Wiederholung derselben Musterversion nach „Später“ in dieser Sitzung; keine Ausführung | Ereignislog und manuelle UX-Prüfung |
+| AC-005 | Bestätigtes Rezept, neue Quelle `Mond`, erwartetes Ziel gebunden | Ziel enthält und speichert exakt `Monda`; Quelle unverändert; kein zweites `a` | Reale UI-Ausführung, unabhängiger Vergleich beider Dateien |
+| AC-006 | Vor/während Ausführung ändert sich Kontext, Person greift ein oder Save scheitert | Alte Freigabe verfällt beziehungsweise Ausführung pausiert; Teilzustand sichtbar; kein falscher Erfolg und kein blindes Wiederholen | Gezielte Unterbrechungs-/Fehlerfälle mit Vor-/Nachzuständen |
+| AC-007 | Agentendurchlauf wird aufgezeichnet oder eine Chain hat fehlende Belege | Agentenlauf erhöht nicht menschliche Wiederholungszahl; unbelegte Aktionen machen den Kandidaten nicht ausführbar | Herkunfts-/Validierungstest und negative Fixtures |
 
-| Szenario | Erwartung |
-|---|---|
-| Einfacher Fall mit vollständiger Policy | Richtiger Vorschlag mit sichtbaren Fakten |
-| Person arbeitet noch aktiv | Kein störender Hinweis und keine Agentenklicks |
-| Hinweis wird zurückgestellt | Keine Wiederholung im unveränderten Kontext |
-| Lieferantenregel fehlt | Konkrete Frage statt erfundener Queue |
-| Budget- und Lieferantenregel kollidieren | Priorität aus Policy anwenden oder gezielt nachfragen |
-| Person korrigiert den Vorschlag | Nur korrigierte, bestätigte Aktion ausführen |
-| Fallwechsel vor Ausführung | Alte Freigabe wird ungültig |
-| Person übernimmt während Ausführung | Agent pausiert; keine konkurrierenden Folgeaktionen |
-| Klick liefert keinen eindeutigen Beleg | Neu beobachten, keine blinde Wiederholung, kein falscher Erfolg |
-| Erfolgreiches Routing | Fall-ID und gespeicherte Queue stimmen mit der Freigabe überein |
+## Messgrößen
 
-Für jeden Lauf erfassen: erwartete Aktion, beobachtete Aktion, Anzahl Hinweise,
-Anzahl Rückfragen, Zeit bis zum Vorschlag und Verifikationsstatus.
-Ziel für die definierte Demo-Suite: keine unfreigegebene Änderung und kein
-fälschlich gemeldeter Erfolg. Das ist noch kein Nachweis allgemeiner Zuverlässigkeit.
+- Mustererkennung: passende Vorschläge und Fehlalarme in einer benannten Positiv-/
+  Negativ-Suite; Anzahl der geprüften Fälle immer mitberichten.
+- Generalisierung: neue Quelltexte, mehrzeiliger Text und Text, der bereits auf `a`
+  endet. Unter der vorgeschlagenen Regel wird auch dort genau ein weiteres `a` ergänzt.
+- Ergebnis: Anteil der Durchläufe mit exakt richtigem Text und nachgewiesenem Save.
+- Timing: Hinweise während aktiver Eingabe und nach Zurückstellung.
+- Aufwand: Zeit vom Chain-Abschluss bis zum Vorschlag, Modellaufrufe und
+  manuelle Eingaben vor/nach Übernahme.
+
+Noch keine gemessenen Werte oder garantierten Latenzen vorhanden.
+LLM-Analyse auf denselben Fixtures mehrfach prüfen und Streuung dokumentieren.
 
 ## Demo-Story — etwa drei Minuten
 
-1. **Problem:** „Routine lässt sich automatisieren. Die eigentliche Frage ist:
-   Wann darf der Agent helfen und welche Entscheidung braucht mich?“
-2. **Stillbleiben:** Die Person prüft einen Fall; der Agent unterbricht nicht.
-3. **Passender Moment:** Nach der Prüfung erscheint ein konkreter Vorschlag mit Begründung.
-4. **Übergabe:** Ein Klick auf „Übernehmen“; der Agent routet und zeigt das Ergebnis.
-5. **Ausnahme:** Ein neuer Fall enthält eine offene Regel. Der Agent stellt eine
-   gezielte Frage und setzt die Antwort ausschließlich für diesen Fall um.
-6. **Schluss:** „Weniger erklären, weniger Routineklicks, Kontrolle am Entscheidungspunkt.“
+1. **Vormachen:** Die Person kopiert `Haus`, ergänzt `a`, speichert.
+2. **Wiederholen:** Dasselbe mit `Baum` und `Buch`; gespeicherte Chains erscheinen
+   in einer kleinen Verlaufsliste. Ein manueller Aufnahme-Endmarker bleibt sichtbar.
+3. **Erkennen:** Das LLM liefert den Vorschlag mit drei Belegen.
+4. **Passender Moment:** Erst nach Abschluss erscheint die Übernahmekarte.
+5. **Generalisieren:** Die Person öffnet den neuen Quelltext `Mond`, bestätigt
+   Ziel und Vorschau. Der Agent führt die Routine aus; gespeichert steht `Monda`.
+6. **Kontrolle zeigen:** Bei falschem Ziel oder Eingriff hält er an;
+   alternativ „Später“ wählen und sichtbar weiterarbeiten.
+
+Falls Aufzeichnungen vorab vorbereitet sind, diesen Teil als aufgezeichnet
+kennzeichnen. Live-Analyse, Live-Ausführung und Replay nicht vermischen.
 
 ## Offene Rahmenbedingungen
 
-- Verfügbare Hackathon-Zeit und Teamgröße.
-- Zusätzliche Jury- oder Einreichungsanforderungen, falls außerhalb der README vorhanden.
-- Demo-Rechner und Verfügbarkeit des Live-Modells.
-- Präsentationssprache und gewünschter visueller Stil.
-
+Hackathon-Zeit, Teamgröße, Demo-Rechner, Modellzugang und Präsentationssprache.
+Die technische Auswahl folgt dem ersten Recorder-/Executor-Versuch; eine echte
+Desktop-Demo nicht stillschweigend durch eine Browser-Simulation ersetzen.
