@@ -25,7 +25,24 @@ IMAGE = (
 )
 
 
-def run(case, live, watch):
+def find_cua_cli():
+    """Prefer PATH, then the Windows install, then the existing Unix fallback."""
+    cli = shutil.which("cua")
+    if cli:
+        return cli
+    local = os.getenv("LOCALAPPDATA")
+    if local:
+        cli = Path(local) / "Programs/cua/bin/cua.exe"
+        if cli.is_file():
+            return str(cli)
+    return str(Path.home() / ".local/bin/cua")
+
+
+def run(case, live, watch, desktop=False):
+    if desktop and live:
+        raise ValueError("--desktop cannot be combined with --live")
+    watch = watch or desktop
+
     def docker(*args):
         return subprocess.check_output(["docker", *args], timeout=300)
 
@@ -81,7 +98,7 @@ def run(case, live, watch):
             "HOME=/home/cua",
             box,
             "chromium",
-            "--kiosk",
+            *([] if desktop else ["--kiosk"]),
             "--no-first-run",
             "--disable-session-crashed-bubble",
             "--force-device-scale-factor=1",
@@ -100,7 +117,7 @@ def run(case, live, watch):
         else:
             raise RuntimeError("Practice desk did not open")
         if watch:
-            cua_cli = shutil.which("cua") or str(Path.home() / ".local/bin/cua")
+            cua_cli = find_cua_cli()
             address = docker("port", box, "3211/tcp").decode().split()[0]
             env = {**os.environ, "CUA_TELEMETRY": "0"}
             subprocess.run(
@@ -108,14 +125,20 @@ def run(case, live, watch):
                 check=True,
                 stdout=subprocess.DEVNULL,
                 env=env,
+                timeout=60,
             )
-            # The desktop serves Cua's HTML5 viewer itself; `cua sb view` mints a watch-only link to it.
+            # Only manual desktop mode permits viewer input; agent coordinates require kiosk.
             link = subprocess.check_output(
-                [cua_cli, "sb", "view", "practice-" + box[:12], "--view-only", "--no-open"], env=env, text=True
+                [cua_cli, "sb", "view", "practice-" + box[:12],
+                 *(["--files", "none"] if desktop else ["--view-only"]), "--no-open"],
+                env=env, text=True, timeout=60
             )
             url = next(w for w in link.split() if w.startswith("http"))
             webbrowser.open(url)
             print("Live view:", url)
+            if desktop:
+                input("Manual desktop: use mouse and keyboard in the viewer. Press Enter here to close. ")
+                return
             input("Press Enter to start once the desktop shows in your browser. ")
         consulted = False
 
@@ -187,7 +210,7 @@ def run(case, live, watch):
         docker("stop", box)  # Only the disposable container created by this invocation.
 
 
-if __name__ == "__main__":
+def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--case", default="P-104", choices=["P-101", "P-102", "P-103", "P-104"])
     cli.add_argument(
@@ -196,9 +219,19 @@ if __name__ == "__main__":
     cli.add_argument(
         "--watch", action="store_true", help="Show the desktop live in Cua's viewer (needs Cua Spaces installed)"
     )
-    args = cli.parse_args()
+    cli.add_argument(
+        "--desktop", action="store_true",
+        help="Manual interactive Linux desktop, no agent or API key (implies --watch)"
+    )
+    args = cli.parse_args(argv)
+    if args.desktop and args.live:
+        cli.error("--desktop cannot be combined with --live; the agent requires kiosk coordinates")
     if args.live and not os.getenv("OPENAI_API_KEY"):
         cli.error("--live requires OPENAI_API_KEY; omit it for the keyless replay")
     cases = json.loads((ROOT / "app/purchase/cases.json").read_text())
     print(f"Starting local practice desktop for {args.case}...", flush=True)
-    run(next(c for c in cases if c["id"] == args.case), args.live, args.watch)
+    run(next(c for c in cases if c["id"] == args.case), args.live, args.watch, args.desktop)
+
+
+if __name__ == "__main__":
+    main()

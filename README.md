@@ -47,17 +47,52 @@ It opens [the desk](app/index.html), reads a reply, and pauses before making a c
    curl -fsSL https://cua.ai/install.sh | sh -s -- --only spaces --no-onboarding
    ```
 
-3. Set your OpenAI key and run:
+3. Unter Windows vor den folgenden `uv run`-Befehlen in PowerShell
+   `$env:PYTHONIOENCODING='utf-8'` setzen, damit die Ausgabe des Beleg-Pfeils
+   (`→`) nicht an der Konsolenkodierung scheitert.
+   Projektkonfiguration: Falls noch keine `.env` existiert, kopiere `.env.example`
+   nach `.env` (PowerShell: `Copy-Item .env.example .env`; Bash: `cp .env.example .env`).
+   Trage deinen OpenAI-Key nur lokal in `.env` ein. Die Datei ist git-ignoriert.
+   Für Replay und manuellen Desktop bleibt `OPENAI_API_KEY` leer.
 
    ```sh
-   export OPENAI_API_KEY=sk-...
-   uv run starter/openai_first_run.py --live --watch
+   uv run --env-file .env starter/openai_first_run.py --live --watch
    ```
 
 4. A browser tab opens with the desktop (watch-only). Once you see the purchase desk, press **Enter** in the terminal.
 5. Answer the agent's question in the terminal, with a reason, or press Enter to stop. Watch it click in the tab. It prints the receipt, for example `P-104 → Budget review`, and keeps the desktop open until you press **Enter** again.
 
 Skip `--watch` (and step 2) to run without a viewer: the desktop then has no network at all. With `--watch` it gets a port on your machine only (127.0.0.1). Live mode sends the practice desktop’s screenshots and your answers to OpenAI, so use only fictional information.
+
+### Manueller Linux-Desktop (ohne API-Key)
+
+Docker und Cua Spaces wie oben installieren; unter Windows den
+[Windows-Installer](https://cua.ai/download) verwenden. Der Starter sucht `cua`
+zuerst im PATH, dann unter `%LOCALAPPDATA%\Programs\cua\bin\cua.exe`.
+
+```sh
+uv run --env-file .env starter/openai_first_run.py --desktop
+```
+
+Der Browser zeigt einen bedienbaren Linux-Desktop mit normalem Chromium
+(kein Kiosk). Maus und Tastatur funktionieren im Viewer; Dateiübertragung ist
+deaktiviert. Es laufen **weder Agent noch Replay**. Enter im Terminal beendet
+die Sitzung und entfernt den temporären Container; Änderungen darin gehen verloren.
+`--desktop` aktiviert den Viewer automatisch und ist nicht mit `--live` kombinierbar.
+Die KI-Demo bleibt mit `--live --watch` absichtlich im Kiosk und nur zuschaubar:
+Ihre Klickschutzregeln setzen feste Bildschirmkoordinaten voraus.
+
+Keyloses Replay ohne Viewer:
+
+```sh
+uv run --env-file .env starter/openai_first_run.py
+```
+
+Vorhandene Shell-Variablen haben Vorrang vor `.env`. Bei einem veralteten Key
+die Variable nur in der aktuellen Shell entfernen:
+PowerShell `Remove-Item Env:OPENAI_API_KEY -ErrorAction SilentlyContinue`,
+Bash `unset OPENAI_API_KEY`; danach erneut starten.
+Nur synthetische Daten verwenden, insbesondere im Live-Modus.
 
 ## One example to get started: invoice follow-up
 
