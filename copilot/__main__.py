@@ -33,7 +33,7 @@ def main():
     dash = f"http://127.0.0.1:{port}/api/v1/auth?code={core.bootstrap_code}"
     print(f"Linux-Desktop (Viewer): {core.viewer_url}")
     print(f"Copilot-Dashboard:      {dash}")
-    print(f"Modell: {core.settings.gemini_model} · Telemetrie: {core.telemetry.status()['error'] or 'Langfuse aktiv'}")
+    print(f"Modell: {core.settings.model_provider}/{core.settings.model_name} · Telemetrie: {core.telemetry.status()['error'] or 'Langfuse aktiv'}")
     if not a.no_open:
         webbrowser.open(core.viewer_url)
         webbrowser.open(dash)

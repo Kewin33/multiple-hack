@@ -113,6 +113,25 @@ def build_app(core) -> FastAPI:
             (wid, ver))]
         return v
 
+    @app.post("/api/v1/workflows/{wid}/versions")
+    async def correct_version(wid: str, request: Request):
+        """Korrektur durch den Menschen: neue, unveränderliche Version aus einer Ausgangsversion."""
+        b = await request.json()
+        base = core.memory.version(wid)
+        if not base:
+            err(404, "unknown")
+        if int(b.get("base_version", -1)) != base["version"]:
+            err(409, "base_version_changed")
+        data = {k: b.get(k, base.get(k)) for k in ("intent", "parameters", "steps", "preconditions",
+                                                     "expected_result", "ambiguities")}
+        data["rules"] = base.get("rules") or []
+        data["intent_status"] = "confirmed"
+        data["apps"] = base.get("app_signature")
+        data["episode_ids"] = base.get("evidence_episodes")
+        wf = store.one("SELECT title FROM workflows WHERE id=?", (wid,))
+        _, ver = core.memory.create_version(wid, wf["title"], data, created_by="user_correction")
+        return {"workflow_id": wid, "version": ver}
+
     @app.get("/api/v1/episodes")
     def episodes():
         return {"items": [row(e) for e in store.q("SELECT * FROM episodes ORDER BY created_at DESC LIMIT 100")]}

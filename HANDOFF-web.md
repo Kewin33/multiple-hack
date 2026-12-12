@@ -66,22 +66,34 @@ kennzeichnen (docs/07, M2).
 ### Arbeitsumgebung: nativ auf Linux, ohne Docker
 
 Das Dashboard wird **nativ auf Linux** entwickelt. Für `web/` braucht es nur
-Node.js (≥ 20) und npm, **kein Docker** und keinen Cua-Container. Bis zur nativen
-Backend-Betriebsart läuft alles im **Mock-Modus** gegen `contracts/examples/`.
+Node.js (≥ 20) und npm, **kein Docker** und keinen Cua-Container. Ohne Backend
+läuft alles im **Mock-Modus** gegen `contracts/examples/`.
 
 **Echtes Backend nativ** (`COPILOT_DESKTOP=native`, siehe
 [docs/01-architektur.md](docs/01-architektur.md#betriebsarten-docker-und-nativ)):
-Die Betriebsart ist dokumentiert, aber **noch nicht implementiert**. Die
-Backend-Session meldet, sobald sie auf `feat/backend-mvp` bereitsteht. Dann gilt
-auf einem Linux-Rechner mit X11-Sitzung (kein Wayland), Python 3, `uv`, `xdotool`
-und `GEMINI_API_KEY` in der Root-`.env`:
+Implementiert auf `feat/backend-mvp` (`copilot/desktop/native.py`). Getestet ist sie
+bisher nur in einem Linux-X11-Container, noch nicht auf einem echten Linux-Rechner.
+Rückmeldungen dazu bitte an die Backend-Session.
+
+Voraussetzungen auf dem Linux-Rechner:
+
+- X11-Sitzung (kein Wayland), `DISPLAY` gesetzt
+- Python 3 mit `uv`; Systempakete `xdotool`, `x11-utils` (`xdpyinfo`), ImageMagick (`import`), `libxi6`, Chromium
+- `cua` CLI mit einem Ziel auf diesem Rechner (für den Accessibility-Baum); ohne
+  `cua` läuft die Aufnahme weiter, nur Feld- und Knopfnamen fehlen
+- In der Root-`.env`: `OPENAI_API_KEY` (Standardmodell `gpt-6.2-astra`) oder
+  `GEMINI_API_KEY` mit `COPILOT_MODEL_PROVIDER=gemini`
 
 ```sh
+uv sync
 COPILOT_DESKTOP=native uv run python -m copilot
 ```
 
-Die native Betriebsart zeichnet die eigene X11-Sitzung erst nach ausdrücklichem
-Start auf, sichtbar und pausierbar (AC-13). Nur synthetische Daten verwenden.
+Nativ startet der Demo-Server lokal auf `127.0.0.1:8080`, und die Demo-Fenster
+öffnen sich auf dem eigenen Bildschirm. Ein Viewer entfällt. Physische Maus und
+Tastatur zählen als Mensch, XTEST-Eingaben des Executors als Agent, andere XTEST-
+Eingaben als `unknown`. Die Aufnahme läuft nur, solange die CLI läuft, und ist
+über Pause/Stopp jederzeit anzuhalten (AC-13). Nur synthetische Daten verwenden.
 
 Die Docker-Variante (`uv run python -m copilot`, mit Docker und Cua Spaces) bleibt
 für Windows-Hosts und die Demo. In beiden Fällen liefert das Backend gebaute

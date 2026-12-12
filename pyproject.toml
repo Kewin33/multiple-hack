@@ -9,6 +9,7 @@ dependencies = [
     "google-genai>=1.0",
     "python-dotenv>=1.0",
     "langfuse>=3.0",
+    "openai>=3.68.0",
 ]
 
 [tool.uv]

@@ -36,6 +36,11 @@ def key_char(key: str | None, mods: int) -> str | None:
         return SHIFTED.get(key, key) if shift else key
     if shift and key in SHIFTED:
         return SHIFTED[key]
+    if len(key) == 5 and key[0] == "U":
+        try:
+            return chr(int(key[1:], 16))
+        except ValueError:
+            return None
     return PLAIN.get(key)
 
 
@@ -52,6 +57,7 @@ class Capture:
         self.current_title = ""
         self.window_by_id: dict = {}
         self.text: dict | None = None  # open typing segment
+        self.held_mods: dict[str, set] = {}  # origin -> held modifier keys (from the key events themselves)
         self.pending_frame_at: float | None = None
         self.unenriched: list[str] = []
         self.last_hash: str | None = None
@@ -163,11 +169,18 @@ class Capture:
 
     def _normalize(self, ev, eid, origin, now):
         t = ev["type"]
-        if t in ("key_press",):
-            ch = key_char(ev.get("key"), ev.get("modifiers") or 0)
-            ctrl = bool((ev.get("modifiers") or 0) & 4)
+        if t == "key_release":
             if ev.get("key") in MODIFIER_KEYS:
+                self.held_mods.setdefault(origin, set()).discard(ev.get("key"))
+            return
+        if t in ("key_press",):
+            held = self.held_mods.setdefault(origin, set())
+            if ev.get("key") in MODIFIER_KEYS:
+                held.add(ev.get("key"))
                 return
+            mods = (1 if held & {"Shift_L", "Shift_R"} else 0) | (4 if held & {"Control_L", "Control_R"} else 0)
+            ch = key_char(ev.get("key"), mods)
+            ctrl = bool(mods & 4)
             if ch is not None and not ctrl:
                 if self.text and (self.text["origin"] != origin):
                     self._flush_text(now)

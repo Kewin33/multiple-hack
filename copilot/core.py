@@ -32,7 +32,11 @@ class Core:
         self.settings.demo_dir.mkdir(parents=True, exist_ok=True)
         self.store = Store(self.settings.db_path)
         self.telemetry = Telemetry(self.settings)
-        self.gemini = GeminiClient(self.settings, self.telemetry)
+        if self.settings.model_provider == "openai":
+            from copilot.analysis.openai_client import OpenAIClient
+            self.gemini = OpenAIClient(self.settings, self.telemetry)  # attribute name kept: "the model client"
+        else:
+            self.gemini = GeminiClient(self.settings, self.telemetry)
         self.memory = Memory(self.store, self.settings)
         self.bootstrap_code = secrets.token_urlsafe(18)
         self.desktop: DesktopSession | None = None
@@ -50,8 +54,11 @@ class Core:
     # -- lifecycle
     def start(self, open_viewer: bool = True, scenario: str = "a"):
         self._recover_after_restart()
-        self.desktop = DesktopSession(on_event=lambda e: self.capture and self.capture.on_event(e),
-                                      demo_dir=self.settings.demo_dir)
+        cls = DesktopSession
+        if self.settings.desktop_kind == "native":
+            from copilot.desktop.native import NativeDesktop as cls
+        self.desktop = cls(on_event=lambda e: self.capture and self.capture.on_event(e),
+                           demo_dir=self.settings.demo_dir)
         self.capture = Capture(self.store, self.desktop, self.settings, self.telemetry)
         self.desktop.start()
         self.desktop_id = new_id("dt")
@@ -59,11 +66,12 @@ class Core:
         with self.store.tx():
             self.store.x("UPDATE desktop_instances SET status='ended', ended_at=? WHERE status='running'", (now_iso(),))
             self.store.x("INSERT INTO desktop_instances VALUES(?,?,?,?,?,?,?,?,?,?)",
-                         (self.desktop_id, self.desktop.box, IMAGE.split("@")[-1], self.desktop.epoch, ":1",
-                          RESOLUTION[0], RESOLUTION[1], now_iso(), None, "running"))
+                         (self.desktop_id, self.desktop.box,
+                          IMAGE.split("@")[-1] if self.desktop.kind == "docker" else "native-x11", self.desktop.epoch,
+                          ":1", self.desktop.resolution[0], self.desktop.resolution[1], now_iso(), None, "running"))
             self.store.x("UPDATE sessions SET status='ended', ended_at=? WHERE status='observing'", (now_iso(),))
             self.store.x("INSERT INTO sessions(id,desktop_id,started_at,status,model,config) VALUES(?,?,?,?,?,?)",
-                         (self.session_id, self.desktop_id, now_iso(), "observing", self.settings.gemini_model,
+                         (self.session_id, self.desktop_id, now_iso(), "observing", self.settings.model_name,
                           dumps({"min_human_episodes": self.settings.min_human_episodes})))
         self.approvals = Approvals(self.store, self.memory, self.settings, self.desktop_info)
         self.approvals.mark_stale_for_epoch(self.desktop.epoch)  # new container: old previews are invalid
@@ -79,7 +87,7 @@ class Core:
             t.start()
             self._threads.append(t)
         if open_viewer:
-            self.viewer_url = self.desktop.open_viewer()
+            self.viewer_url = self.desktop.open_viewer() or None
         return self
 
     def _recover_after_restart(self):
@@ -176,8 +184,10 @@ class Core:
         return {
             "session_id": self.session_id,
             "desktop": {"desktop_id": self.desktop_id, "epoch": self.desktop.epoch if self.desktop else None,
+                        "kind": self.desktop.kind if self.desktop else None,
                         "container": (self.desktop.box or "")[:12] if self.desktop else None,
-                        "resolution": f"{RESOLUTION[0]}x{RESOLUTION[1]}", "image": IMAGE.split("@")[-1][:19]},
+                        "resolution": "x".join(map(str, self.desktop.resolution)) if self.desktop else None,
+                        "image": IMAGE.split("@")[-1][:19] if self.desktop and self.desktop.kind == "docker" else "native-x11"},
             "viewer": {"open": bool(self.viewer_url), "url": self.viewer_url},
             "recorder": {"alive": rec_alive, **(self.capture.status() if self.capture else {})},
             "model": self.gemini.status(),

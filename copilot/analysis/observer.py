@@ -1,6 +1,6 @@
 """Observer: analysis windows over the action chain -> Gemini report tools -> validated memory.
 
-Gemini only has report tools here. No desktop tools are registered in this context.
+The model only has report tools here. No desktop tools are registered in this context.
 """
 
 from __future__ import annotations
@@ -224,7 +224,7 @@ class Observer:
             with self.store.tx():
                 self.store.x("INSERT INTO analysis_calls VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
                              (call_id, self.session_id, now_iso(), round(time.time() - t0, 2), status,
-                              self.settings.gemini_model, usage.get("input"), usage.get("output"), images, len(acts), err,
+                              self.settings.model_name, usage.get("input"), usage.get("output"), images, len(acts), err,
                               dumps({"text": text[:500], "results": results}), None))
                 self.store.ui_event("analysis.completed", call_id, {"status": status, "error": err, "text": text[:300],
                                                                     "results": results, "images": images,
@@ -252,7 +252,7 @@ class Observer:
         with self.store.tx():
             self.store.x("INSERT OR IGNORE INTO model_decisions VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                          (new_id("md"), self.session_id, call_id, decision, name, payload_hash, res.get("status"),
-                          dumps(res), self.settings.gemini_model, PROMPT_VERSION, now_iso()))
+                          dumps(res), self.settings.model_name, PROMPT_VERSION, now_iso()))
         res.update(tool=name, decision_id=decision)
         return res
 
@@ -307,7 +307,7 @@ class Observer:
             data["rules"] = prev.get("rules") or []
             data["intent_status"] = "confirmed" if prev.get("intent_status") == "confirmed" else "inferred"
         wid, ver = self.memory.create_version(wid, a.get("title", ""), data, created_by="model",
-                                              model=self.settings.gemini_model, prompt_version=PROMPT_VERSION)
+                                              model=self.settings.model_name, prompt_version=PROMPT_VERSION)
         v = self.memory.version(wid, ver)
         return {"status": "accepted", "workflow_id": wid, "version": ver, "executor_supported": bool(v["executor_supported"]),
                 "unsupported_reason": v["unsupported_reason"], "human_episodes": v["human_episodes"]}

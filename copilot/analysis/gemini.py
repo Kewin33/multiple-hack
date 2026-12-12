@@ -9,6 +9,11 @@ from google.genai import types
 
 
 class GeminiClient:
+    provider = "gemini"
+
+    @property
+    def model(self):
+        return self.settings.gemini_model
     def __init__(self, settings, telemetry):
         self.settings = settings
         self.telemetry = telemetry
@@ -77,7 +82,7 @@ class GeminiClient:
         return calls, text, usage
 
     def status(self):
-        return {"model": self.settings.gemini_model, "configured": bool(self.client), "calls": self.calls,
+        return {"provider": "gemini", "model": self.settings.gemini_model, "configured": bool(self.client), "calls": self.calls,
                 "errors": self.errors, "input_tokens": self.input_tokens, "output_tokens": self.output_tokens,
                 "last_error": self.last_error}
 

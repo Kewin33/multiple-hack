@@ -152,16 +152,10 @@ class Executor:
                     self._dispatch(run_id, idx, step, "hotkey", "ctrl+a")
                     r = self._dispatch(run_id, idx, step, "type", step.get("text", ""))
                     typed.append(step.get("text", ""))
-                    # confirm the field now holds the text (visible UI state)
-                    time.sleep(0.6)
-                    after = a11y.find(self.desktop.a11y_tree(), (step.get("target") or {}).get("name", ""),
-                                      (step.get("target") or {}).get("role"))
-                    ok = bool(after) and step.get("text", "") in (after[0].get("value") or "")
-                    self._step(run_id, idx, step, "verified" if ok else "unverified",
-                               {"element": el["name"], "value_seen": after[0].get("value") if after else None},
+                    # Chromium exposes no field values via AT-SPI in this image: the field is only
+                    # "input_sent" here; the business result is verified after saving (verify step).
+                    self._step(run_id, idx, step, "input_sent", {"element": el["name"], "chars": len(step.get("text", ""))},
                                token=r["token"])
-                    if not ok:
-                        raise Failed(f"Feld '{el['name']}' enthält den Text nicht")
                 elif op == "key":
                     r = self._dispatch(run_id, idx, step, "key", step.get("keys", ""))
                     self._step(run_id, idx, step, "input_sent", {}, token=r["token"])

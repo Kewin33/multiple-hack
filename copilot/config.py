@@ -13,11 +13,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _values() -> dict:
     vals = {k: v for k, v in dotenv_values(ROOT / ".env").items() if v}
-    if not vals.get("GEMINI_API_KEY"):
+    if not vals.get("GEMINI_API_KEY"):  # agreed fallback to the prototype's key
         legacy = dotenv_values(ROOT / "Rework/.env").get("GEMINI_API_KEY")
         if legacy:
             vals["GEMINI_API_KEY"] = legacy
-    vals.update({k: v for k, v in os.environ.items() if k.startswith(("GEMINI_", "LANGFUSE_", "COPILOT_")) and v})
+    # Settings may be overridden from the shell; provider keys may not: a global
+    # OPENAI_API_KEY (e.g. "ollama" for a local server) must not replace the project key.
+    secrets_ = {"GEMINI_API_KEY", "OPENAI_API_KEY", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"}
+    for k, v in os.environ.items():
+        if not v or not k.startswith(("GEMINI_", "LANGFUSE_", "COPILOT_", "OPENAI_")):
+            continue
+        if k in secrets_ and vals.get(k):
+            continue
+        vals[k] = v
     return vals
 
 
@@ -25,6 +33,11 @@ def _values() -> dict:
 class Settings:
     gemini_api_key: str = field(repr=False, default="")
     gemini_model: str = "gemini-3.8-flash"
+    openai_api_key: str = field(repr=False, default="")
+    openai_model: str = "gpt-6.2-astra"
+    openai_reasoning_effort: str = "low"
+    model_provider: str = "openai"  # openai | gemini (COPILOT_MODEL_PROVIDER)
+    desktop_kind: str = "docker"  # docker | native (COPILOT_DESKTOP)
     langfuse_public_key: str = field(repr=False, default="")
     langfuse_secret_key: str = field(repr=False, default="")
     langfuse_base_url: str = "https://cloud.langfuse.com"
@@ -43,12 +56,22 @@ class Settings:
         return cls(
             gemini_api_key=(v.get("GEMINI_API_KEY") or "").strip(),
             gemini_model=(v.get("GEMINI_MODEL") or cls.gemini_model).strip(),
+            openai_api_key=(v.get("OPENAI_API_KEY") or "").strip(),
+            openai_model=(v.get("OPENAI_MODEL") or cls.openai_model).strip(),
+            openai_reasoning_effort=(v.get("OPENAI_REASONING_EFFORT") or cls.openai_reasoning_effort).strip(),
+            desktop_kind=(v.get("COPILOT_DESKTOP") or cls.desktop_kind).strip().lower(),
+            model_provider=(v.get("COPILOT_MODEL_PROVIDER")
+                            or ("openai" if v.get("OPENAI_API_KEY") else "gemini")).strip().lower(),
             langfuse_public_key=(v.get("LANGFUSE_PUBLIC_KEY") or "").strip(),
             langfuse_secret_key=(v.get("LANGFUSE_SECRET_KEY") or "").strip(),
             langfuse_base_url=(v.get("LANGFUSE_BASE_URL") or cls.langfuse_base_url).strip(),
             port=int(v.get("COPILOT_PORT") or cls.port),
             min_human_episodes=int(v.get("COPILOT_MIN_HUMAN_EPISODES") or cls.min_human_episodes),
         )
+
+    @property
+    def model_name(self) -> str:
+        return self.openai_model if self.model_provider == "openai" else self.gemini_model
 
     @property
     def db_path(self) -> Path:

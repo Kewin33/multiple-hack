@@ -28,14 +28,14 @@ export interface Confidence { level: Level; reason: string }
 // ---------- GET /status ----------
 export interface Status {
   session_id: string;
-  desktop: { desktop_id: string; epoch: string; container: string; resolution: string; image: string };
+  desktop: { desktop_id: string; epoch: string; kind: "docker" | "native"; container: string; resolution: string; image: string };
   viewer: { open: boolean; url: string | null };
   recorder: {
     alive: boolean; paused: boolean; frames_sent: number; frames_deduped: number; gaps: number;
     last_human_input_s_ago: number | null;
   };
   model: {
-    model: string; configured: boolean; calls: number; errors: number;
+    provider: "openai" | "gemini"; model: string; configured: boolean; calls: number; errors: number;
     input_tokens: number; output_tokens: number; last_error: string | null;
   };
   observer: { state: string; busy: boolean; last_seq: number; paused: boolean };
@@ -93,6 +93,8 @@ export interface Workflow {
   current: WorkflowVersion | null;
 }
 // GET /workflows -> { items: Workflow[] }
+// POST /workflows/{id}/versions body { base_version: number, intent?, parameters?, steps?, preconditions?, expected_result?, ambiguities? }
+//   -> { workflow_id, version }   (409 base_version_changed, wenn die Ausgangsversion nicht mehr aktuell ist)
 // GET /workflows/{id}/versions/{version} -> WorkflowVersion (mit episodes)
 
 export interface Episode {

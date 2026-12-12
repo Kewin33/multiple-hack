@@ -121,7 +121,8 @@ xi.XIFreeDeviceInfo.argtypes = [C.POINTER(XIDeviceInfo)]
 
 # --- Recorder -----------------------------------------------------------------
 class Recorder:
-    def __init__(self, display_name, dispatch_log, motion_interval):
+    def __init__(self, display_name, dispatch_log, motion_interval, native=False):
+        self.native = native
         self.dpy = x11.XOpenDisplay(display_name.encode() if display_name else None)
         if not self.dpy:
             raise SystemExit(f"cannot open display {display_name!r}")
@@ -208,6 +209,13 @@ class Recorder:
                 "coordinate_space": "guest_desktop_pixels"}
         if classify:
             origin, source, token = self.prov.classify(ev, now)
+            if self.native and "device" in ev:
+                # native X11: physical devices are the person; XTEST is synthetic input
+                xtest = "XTEST" in (ev.get("device") or "")
+                if origin == "agent" and not xtest:
+                    origin, source, token = "human", "physical", None
+                elif origin == "human":
+                    origin, source = ("unknown", "guest_other") if xtest else ("human", "physical")
             base.update(origin=origin, input_source=source)
             if token:
                 base["dispatch_token"] = token
@@ -330,9 +338,10 @@ def main():
     p.add_argument("--dispatch-log", default="/run/copilot/dispatch.jsonl")
     p.add_argument("--motion-interval", type=float, default=0.1)
     p.add_argument("--duration", type=float, help="stop after N seconds (tests)")
+    p.add_argument("--native", action="store_true", help="native X11 session: physical devices = human")
     a = p.parse_args()
     try:
-        Recorder(a.display, a.dispatch_log, a.motion_interval).run(a.duration)
+        Recorder(a.display, a.dispatch_log, a.motion_interval, native=a.native).run(a.duration)
     except KeyboardInterrupt:
         pass
 

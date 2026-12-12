@@ -35,6 +35,8 @@ def find_cua_cli() -> str:
 
 
 class DesktopSession:
+    kind = "docker"
+    resolution = RESOLUTION
     def __init__(self, interactive: bool = True, on_event=None, demo_dir: Path | None = None,
                  harness_token: str | None = None):
         self.interactive = interactive

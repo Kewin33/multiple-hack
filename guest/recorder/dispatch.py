@@ -11,8 +11,28 @@ import json
 import subprocess
 import sys
 
-LOG = "/run/copilot/dispatch.jsonl"
+import os
+
+LOG = os.environ.get("COPILOT_DISPATCH_LOG", "/run/copilot/dispatch.jsonl")
+# "cua": Cua daemon in the guest (Docker). "xdotool": native X11 session (same XTEST path).
+BACKEND = os.environ.get("COPILOT_DISPATCH", "cua")
 POINTER_OPS = {"click", "dclick", "move", "scroll"}
+
+
+def xdotool_cmd(op, args):
+    """Native X11 translation of the few dispatched operations (XTEST = agent input)."""
+    if op == "click":
+        return ["sh", "-c", f"xdotool mousemove {args[0]} {args[1]} sleep 0.15 click 1"]
+    if op == "dclick":
+        return ["sh", "-c", f"xdotool mousemove {args[0]} {args[1]} sleep 0.15 click --repeat 2 --delay 120 1"]
+    if op == "type":
+        return ["xdotool", "type", "--delay", "60", "--", " ".join(args)]
+    if op in ("key", "hotkey"):
+        return ["xdotool", "key", "--", "+".join(args) if op == "hotkey" else args[0]]
+    if op == "scroll":
+        btn = {"up": "4", "down": "5", "left": "6", "right": "7"}.get(args[0], "5")
+        return ["xdotool", "click", btn]
+    raise ValueError(f"unsupported native op: {op}")
 
 
 def mark(m):
@@ -32,7 +52,10 @@ def main():
         begin["text"] = " ".join(args)  # expected keys; recorder matches them exactly
     mark(begin)
     try:
-        r = subprocess.run(["cua", "do", "--no-record", op, *args], capture_output=True, text=True, timeout=30)
+        cmd = ["cua", "do", "--no-record", op, *args]
+        if BACKEND == "xdotool":
+            cmd = xdotool_cmd(op, args)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
         code, out = r.returncode, (r.stdout + r.stderr).strip()
     except subprocess.TimeoutExpired:
         code, out = 124, "timeout"

@@ -5,7 +5,8 @@
     "epoch": "7d2e9a41c0b3",
     "container": "c3b9853fb4d6",
     "resolution": "1200x750",
-    "image": "sha256:a54f40c5d515"
+    "image": "sha256:a54f40c5d515",
+    "kind": "docker"
   },
   "viewer": {
     "open": true,
@@ -20,7 +21,8 @@
     "last_human_input_s_ago": 4.2
   },
   "model": {
-    "model": "gemini-3.8-flash",
+    "provider": "openai",
+    "model": "gpt-6.2-astra",
     "configured": true,
     "calls": 9,
     "errors": 1,
