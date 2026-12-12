@@ -63,7 +63,6 @@ Marble works in its own Linux desktop, which opens in a browser tab. With the se
 ```sh
 git clone https://github.com/Kewin33/multiple-hack.git
 cd multiple-hack
-git switch feat/spotlight-automation
 docker pull ghcr.io/trycua/linux@sha256:a54f40c5d5153d7d93b401081282d0aadc143bfb4352ea4efe65a3b135a0ae01
 ```
 
