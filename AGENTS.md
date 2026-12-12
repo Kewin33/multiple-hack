@@ -3,11 +3,14 @@
 ## Projekt und Ziel
 
 Dieses Repository ist die Grundlage für den Make It Hackathon, Marble Computer-Use Track.
-Die gewählte Produktrichtung ist ein Agent für repetitive Desktop-Arbeit:
-Er speichert beobachtete Action Chains, lässt ein LLM Automatisierungsmöglichkeiten
-analysieren und bietet die Übernahme wiederkehrender Abläufe an.
-Leitbeispiel: Text von einem Notepad in ein anderes kopieren, ein `a` hinzufügen
-und speichern. Technische Architektur und genaue Text-/Speichersemantik sind noch offen.
+Die gewählte Produktrichtung ist ein appübergreifender Agent für repetitive PC-Arbeit.
+Gemini beobachtet zeitgestempelte Aktionen und geänderte Screenshots, erkennt
+Workflows, klärt Absichten und wählt relevante Belege zur Speicherung aus.
+Konkrete Ausführungen benötigen Nutzerfreigabe. CLI und Webinterface begleiten
+den Ablauf; zwei Browser-Demos zeigen den Nutzen, begrenzen aber nicht den Scope.
+Zielplattform ist der Linux-Desktop in Docker mit Cua, wie im vorhandenen Starter.
+Der Nutzer arbeitet über den interaktiven Viewer im Gast; der Host-Desktop wird
+nicht aufgenommen oder gesteuert. Der Windows-Rework-Prototyp ist keine Zielplattform.
 
 ## Verbindlicher Planungskontext
 
@@ -16,12 +19,14 @@ Alle Planungsdokumente in `docs/` gehören zum Projektkontext dieser `AGENTS.md`
 
 | Dokument | Inhalt |
 |---|---|
-| [docs/README.md](docs/README.md) | Einstieg, Status, Lesereihenfolge und Pflege |
-| [docs/01-problem-und-ziel.md](docs/01-problem-und-ziel.md) | Briefing, vorhandene Grundlage, Problem und Erfolgskriterien |
-| [docs/02-loesungsideen.md](docs/02-loesungsideen.md) | Gewählte Produkterfahrung, Notepad-Beispiel und Scope |
-| [docs/03-designentscheidungen.md](docs/03-designentscheidungen.md) | Offene Entscheidungen, Vorschläge und Konsequenzen |
-| [docs/04-mvp-und-demo.md](docs/04-mvp-und-demo.md) | Umsetzungsschritte, Demoablauf und Abnahmeszenarien |
-| [docs/05-action-chain-und-analyse.md](docs/05-action-chain-und-analyse.md) | Aufzeichnung, Speicherung, Musteranalyse, LLM-Ausgabe und Ausführung |
+| [docs/README.md](docs/README.md) | Pitch, Lösungsansatz, Entscheidungen, Demos und Abnahme |
+| [docs/01-architektur.md](docs/01-architektur.md) | Komponenten, UML, Datenfluss, Ordnerstruktur und Umsetzung |
+| [docs/02-techstack.md](docs/02-techstack.md) | Technologien, Gemini, Langfuse Cloud, Konfiguration und Kosten |
+| [docs/03-api-schnittstellen.md](docs/03-api-schnittstellen.md) | Recorder-/Modellverträge, HTTP/SSE, Freigaben und MCP |
+| [docs/04-datenbankstrukturen.md](docs/04-datenbankstrukturen.md) | Gedächtnis, Tabellen, Beziehungen und Retention |
+| [docs/05-corporate-design.md](docs/05-corporate-design.md) | Design-Tokens, Radix UI, Dashboard, Demos und Approval-UX |
+| [docs/06-recherche-workflow-erkennung.md](docs/06-recherche-workflow-erkennung.md) | Papers, bestehende Lösungen, Eignung für den MVP und Vergleichstest |
+| [docs/07-meilensteine.md](docs/07-meilensteine.md) | Fahrplan, Abhängigkeiten, Blocker und Nachweise pro Meilenstein |
 
 ### Dokumentation aktuell halten
 
@@ -29,7 +34,7 @@ Alle Planungsdokumente in `docs/` gehören zum Projektkontext dieser `AGENTS.md`
 - Bei Umbenennung oder Löschung beide Verzeichnisse aktualisieren.
 - Fachliche Inhalte bleiben in `docs/`; diese Datei bindet sie ein, statt sie zu duplizieren.
 - Vorschläge, bestätigte Entscheidungen und implementiertes Verhalten klar trennen.
-- Beschlossene Entscheidungen in `docs/03-designentscheidungen.md` mit Datum und Begründung festhalten.
+- Beschlossene Entscheidungen in `docs/README.md` mit Datum, Status und Begründung festhalten.
 - Bei Änderungen an Scope, Verhalten oder Architektur die betroffenen Dokumente im selben Schritt aktualisieren.
 - Planung auf Deutsch; vorhandene Codebezeichner und Dateikonventionen beibehalten.
 
@@ -37,16 +42,25 @@ Alle Planungsdokumente in `docs/` gehören zum Projektkontext dieser `AGENTS.md`
 
 - `README.md` enthält das Hackathon-Briefing und die bestehenden Startanweisungen.
 - `starter/first_run.py` ist der Browser-Checkpoint; `starter/openai_first_run.py` der Desktop-Starter.
+- `starter/openai_first_run.py` ist die maßgebliche Docker-/Cua-Linux-Grundlage.
+  Manueller interaktiver Viewer, Watch-only-Replay und Agentenmodus sind verschieden.
 - `app/` enthält die Übungsoberflächen, `data/` Workflows und Beispielabläufe.
+- `Rework/` enthält den bestehenden Windows-/Gemini-Live-/FastMCP-Prototyp.
+- Für das Zielsystem nur geeignete Modell-/Vertragslogik wiederverwenden; keine
+  Win32-Aufnahme/-Steuerung als Linux-Abhängigkeit übernehmen.
+- Host/Gast-Grenzen, Viewer-Eingabeherkunft, Koordinatenräume und Container-Epochen
+  ausdrücklich modellieren. Dauerhaftes Gedächtnis überlebt Container-Neuanlage.
 - Bestehende lokale Änderungen respektieren; keine fremden Änderungen überschreiben.
 - `.env` bleibt lokal. Keine Schlüssel oder echten Kundendaten in Dokumentation oder Beispielen.
 - Demo und Entwicklung verwenden synthetische Daten.
 - Replay, manuellen Desktop und tatsächliche Agentenausführung ausdrücklich unterscheiden.
-- Die früher vorgeschlagene Einkaufs-Demo ist durch die Action-Chain-Richtung abgelöst.
+- Ältere Einkaufs-/Notepad-Beispiele sind keine verbindlichen Verträge der neuen Browser-Demos.
 - Rohereignisse, normalisierte Action Chains, erkannte Muster und ausführbare Pläne trennen.
 - LLM-Vorschläge sind Hypothesen mit Belegen; keine erfundenen Beobachtungen oder allgemeine
   Automatisierbarkeit aus einer einzigen Demonstration behaupten.
 - Aufzeichnungen von Menschen und Agenten unterscheiden; eigene Agentenaktionen nicht als
   neue menschliche Wiederholungen zählen.
+- Hohe Confidence ersetzt keine Nutzerfreigabe; Beobachter und Desktop-Executor trennen.
+- Demo-Executor darf keine direkten Demo-API-/Datenbank-Abkürzungen oder versteckten Testlösungen nutzen.
 - Behauptungen über Fertigstellung durch passende Prüfungen belegen; offene Punkte offen lassen.
 

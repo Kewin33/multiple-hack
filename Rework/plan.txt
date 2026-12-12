@@ -1,0 +1,25 @@
+1. Model: Google Gemini 4 live. 
+    - Screenshot every 0.5 seconds
+    - Answers near instantly
+2. Tools: FastMCP MCPServerStdio: 
+    - Lord Chen hat gesprochen
+    - Deswegen wird es funktionieren
+
+1. Datenfluss: 
+    Input: 
+        - Screenshots jede sekunde bzw. 0,5 sekunden. 
+        - Keystroke history
+        - Man sollte alle fensterids screenshotten und dann concattenaten
+
+    Expected Output: 
+        - Control messages: for FastMCP
+        - Nothing when keep quite. 
+
+
+
+
+
+
+
+
+

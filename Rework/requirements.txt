@@ -1,0 +1,8 @@
+google-genai==2.33.0
+openai-agents==0.27.0
+fastmcp==4.1.8
+mcp==2.3.0
+Pillow==12.3.0
+python-dotenv==1.2.4
+pynput==1.8.2
+pywin32==312; sys_platform == "win32"
